@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- เซิร์ฟเวอร์ในโรงงานเปิดผ่าน http:// (เครือข่ายภายใน) และ IP อาจเปลี่ยน → อนุญาต http · ยังเชื่อถือเฉพาะ CA ของระบบสำหรับ https -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

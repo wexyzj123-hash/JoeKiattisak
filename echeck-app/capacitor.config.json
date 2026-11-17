@@ -1,0 +1,13 @@
+{
+  "appId": "com.echecksheet.echeck",
+  "appName": "E-Check",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true
+  }
+}
