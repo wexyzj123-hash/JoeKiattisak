@@ -23,7 +23,6 @@ jobs:
         with: { node-version: "22" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: android-actions/setup-android@v3
       - name: ตรวจว่าตั้งกุญแจเซ็นแอปแล้ว (GitHub Secrets)
         id: keys
         env:
