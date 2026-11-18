@@ -6,7 +6,8 @@
 |---|---|
 | หน้าจอในแอป | `www/` (สร้างตอน build จาก zip ล่าสุด — ไม่เก็บใน git) |
 | สะพานแอป ↔ โค้ดเดิม | `E-Checksheet/ecs/static/m/app-bridge.js` |
-| ปลั๊กอินเครื่อง | `android/app/src/main/java/com/echecksheet/echeck/EcsNativePlugin.java` (อัปเดตหน้าจอ · ย้อนกลับ · เปิดเบราว์เซอร์) |
+| ปลั๊กอินเครื่อง | `android/app/src/main/java/com/echecksheet/echeck/EcsNativePlugin.java` (อัปเดตหน้าจอ · ย้อนกลับ · เปิดเบราว์เซอร์ · หน้าต่างเว็บในแอป) |
+| หน้าต่างเว็บในแอป | `android/app/src/main/java/com/echecksheet/echeck/WebActivity.java` (Dashboard · รายงาน · ดาวน์โหลด · พิมพ์) |
 | ส่งผลตรวจเบื้องหลัง | `.../OutboxWorker.java` (WorkManager: ทำเมื่อมีเครือข่าย แม้ปิดแอป) |
 | สร้าง APK | GitHub Actions `.github/workflows/android-app.yml` → `app-build/E-Check.apk` |
 

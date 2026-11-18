@@ -26,6 +26,13 @@
 
         </activity>
 
+        <!-- v0.99.57 หน้าต่างเว็บในแอป (Dashboard · รายงาน · หน้าพลังงาน) -->
+        <activity
+            android:name=".WebActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode|density"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -44,4 +51,6 @@
     <!-- ถ่ายรูปผลตรวจ / มิเตอร์ (สแกน QR ใช้ Google Code Scanner ไม่ต้องขอสิทธิ์กล้อง) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- ดาวน์โหลด PDF / Excel จากหน้าเว็บในแอป ลงโฟลเดอร์ Download (Android 9 ลงไปต้องขอสิทธิ์) -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 </manifest>

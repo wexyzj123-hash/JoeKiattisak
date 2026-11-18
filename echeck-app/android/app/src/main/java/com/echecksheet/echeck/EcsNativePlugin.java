@@ -28,6 +28,7 @@ import org.json.JSONObject;
  *  downloadBundle             ดาวน์โหลดหน้าจอเวอร์ชันใหม่จากเซิร์ฟเวอร์ (ตรวจ SHA-256 ทุกไฟล์ · ไฟล์ที่ไม่เปลี่ยนคัดลอกจากในเครื่อง)
  *  markBundle / bundleOk      กันแอปเปิดไม่ขึ้น: ชุดใหม่ไม่ยืนยันภายใน 2 ครั้งที่เปิด → กลับไปใช้ชุดในตัวแอป
  *  openUrl                    เปิดหน้าเว็บในเบราว์เซอร์ของเครื่อง
+ *  openWeb                    v0.99.57 เปิดหน้าเว็บของเซิร์ฟเวอร์ในหน้าต่างของแอปเอง (WebActivity · ปุ่ม ✕ กลับมาแอป)
  */
 @CapacitorPlugin(name = "EcsNative")
 public class EcsNativePlugin extends Plugin {
@@ -181,9 +182,35 @@ public class EcsNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void openWeb(PluginCall call) {
+        try {
+            String url = call.getString("url", "");
+            Uri u = Uri.parse(url);
+            if (u.getScheme() == null || !(u.getScheme().equals("http") || u.getScheme().equals("https"))) throw new Exception("ที่อยู่ไม่ถูกต้อง");
+            java.util.ArrayList<String> hosts = new java.util.ArrayList<>();
+            if (u.getHost() != null) hosts.add(u.getHost());
+            JSArray servers = call.getArray("servers", new JSArray());
+            for (int i = 0; i < servers.length(); i++) {
+                String h = Uri.parse(servers.getString(i)).getHost();
+                if (h != null && !hosts.contains(h)) hosts.add(h);
+            }
+            Intent i = new Intent(getContext(), WebActivity.class);
+            i.putExtra(WebActivity.EXTRA_URL, url);
+            i.putExtra(WebActivity.EXTRA_TITLE, call.getString("title", ""));
+            i.putStringArrayListExtra(WebActivity.EXTRA_HOSTS, hosts);
+            if (getActivity() != null) getActivity().startActivity(i);
+            else { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("openWeb: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
     public void info(PluginCall call) {
         JSObject ret = new JSObject();
-        ret.put("shell", 1);
+        ret.put("shell", 2);
+        ret.put("openWeb", true);
         ret.put("rolledBack", prefs(getContext()).getString("rolled_back", ""));
         ret.put("pending", outboxDir(getContext()).listFiles().length);
         try {
