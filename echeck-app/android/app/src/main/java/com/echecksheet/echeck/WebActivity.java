@@ -2,7 +2,6 @@ package com.echecksheet.echeck;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -17,7 +16,6 @@ import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -36,6 +34,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -46,7 +46,7 @@ import java.util.Locale;
  *  - ลิงก์กลับโหมดตรวจ (/m/) → ปิดหน้าต่างกลับมาแอป
  *  - ดาวน์โหลด PDF / Excel (แนบคุกกี้) · พิมพ์ (window.print → ระบบพิมพ์ของ Android) · เลือกไฟล์/รูปในฟอร์มเว็บ
  */
-public class WebActivity extends Activity {
+public class WebActivity extends AppCompatActivity {
 
     static final String EXTRA_URL = "url";
     static final String EXTRA_TITLE = "title";
@@ -144,7 +144,8 @@ public class WebActivity extends Activity {
                 t = ins.getSystemWindowInsetTop(); b = ins.getSystemWindowInsetBottom(); l = ins.getSystemWindowInsetLeft(); r = ins.getSystemWindowInsetRight();
             }
             v.setPadding(l, t, r, b);
-            return ins;
+            // v0.99.59 เว้นขอบให้แล้ว → ไม่ส่งต่อให้หน้าเว็บเว้นซ้ำ (WebView 140+ ใช้ค่า safe-area เอง)
+            return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : ins.consumeSystemWindowInsets();
         });
         setContentView(root);
 
@@ -162,6 +163,7 @@ public class WebActivity extends Activity {
         s.setDisplayZoomControls(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setUserAgentString(s.getUserAgentString() + " E-CheckApp");
+        s.setTextZoom(MainActivity.textZoom(this));               // v0.99.59 ตัวอักษรระบบใหญ่มาก → ไม่ให้หน้าล้น
         web.addJavascriptInterface(new Bridge(), "EcsAndroid");
 
         web.setWebViewClient(new WebViewClient() {
@@ -220,6 +222,15 @@ public class WebActivity extends Activity {
             }
         });
         web.setDownloadListener((dlUrl, ua, cd, mime, len) -> download(dlUrl, ua, cd, mime));
+
+        // v0.99.59 ปุ่มย้อนกลับ (Android 13+ / predictive back ไม่เรียก onKeyDown แล้ว): ย้อนหน้าเว็บ → หน้าแรก = กลับแอป
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (web != null && web.canGoBack() && failedUrl == null) web.goBack();
+                else finish();
+            }
+        });
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(url);
@@ -313,15 +324,6 @@ public class WebActivity extends Activity {
                 }
             });
         }
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && web != null && web.canGoBack() && failedUrl == null) {
-            web.goBack();
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
     }
 
     @Override
