@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตัวอย่างหน้าจอ · Environment Store</title>
+<style>
+:root{--navy:#12306b;--blue:#1d4fa8;--ice:#e8effb;--bg:#f3f6fb;--card:#fff;--line:#d9e0ec;--text:#1b2433;--muted:#5b6573;--ok:#1a8f4d;--okbg:#e3f6ea;--warn:#b26a00;--warnbg:#fff1d6;--bad:#b3261e;--badbg:#fde4e2;--amber:#f2a900}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+.note{background:#fff8e1;border-bottom:1px solid #ecd58a;padding:8px 16px;font-size:13px;color:#6b5500}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer;color:var(--text)}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.screen{display:none;padding:18px 16px 40px;max-width:1240px;margin:0 auto}.screen.on{display:block}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}.sub{color:var(--muted);margin:0 0 14px}
+.shell{display:grid;grid-template-columns:200px 1fr;gap:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.side{background:var(--navy);color:#cfdbf5;padding:14px 10px;font-size:14px}.side b{color:#fff;display:block;padding:4px 8px 10px;font-size:15px}
+.side a{display:block;padding:8px 10px;border-radius:8px;color:#cfdbf5;text-decoration:none}.side a.on{background:#fff;color:var(--navy);font-weight:700}
+.main{padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}.kpi b{font-size:28px;display:block;color:var(--navy)}.kpi small{color:var(--muted)}
+.kpi.bad b{color:var(--bad)}.kpi.warn b{color:var(--warn)}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;margin-bottom:14px}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{font-size:13px;color:var(--muted);font-weight:700}
+.chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700}.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}.gray{background:#eceff4;color:var(--muted)}
+.btn{display:inline-block;border:0;border-radius:9px;padding:9px 16px;font:inherit;font-weight:700;background:var(--blue);color:#fff;cursor:pointer}.btn.sec{background:#fff;color:var(--blue);border:1px solid var(--blue)}.btn.amber{background:var(--amber);color:#1b2433}.btn.big{width:100%;padding:13px;font-size:16px}
+.weeks{display:flex;gap:8px;margin-bottom:14px}.wk{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-size:13px}.wk.now{background:var(--ice);border-color:var(--blue)}.wk b{display:block}
+.grid8{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}.tile b{display:block;font-size:15px}.tile.ok{background:var(--okbg)}.tile.warn{background:var(--warnbg)}.tile.bad{background:var(--badbg)}
+.bar{position:relative;height:12px;background:#e6ebf3;border-radius:6px;min-width:160px}.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ok)}.bar i.low{background:var(--bad)}.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--navy)}
+.phone{width:360px;margin:0 auto;border:10px solid #1c2433;border-radius:30px;background:#fff;overflow:hidden}.phone .top{background:var(--navy);color:#fff;padding:12px 14px}.phone .top small{color:#cfdbf5}
+.phone .body{padding:10px 12px}.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.row .nm{flex:1;font-size:14px}.row .nm small{display:block;color:var(--muted)}
+.step{display:flex;align-items:center;gap:6px}.step span{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;background:#f3f6fb}.step em{font-style:normal;min-width:30px;text-align:center;font-weight:700;font-size:17px}
+.banner{background:var(--warnbg);border:1px solid #e8c36f;border-radius:10px;padding:10px;margin:10px 0;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form{max-width:560px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}.form .hd{background:#6a2fbf;color:#fff;padding:16px}.form .q{padding:12px 16px;border-bottom:1px solid var(--line)}.form .q label{display:block;font-weight:700;margin-bottom:4px}.form .q input{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}.flow span{background:var(--ice);border:1px solid #c5d4f1;border-radius:8px;padding:6px 10px;font-size:13px}.flow i{font-style:normal;color:var(--muted)}
+input.in{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;width:100%}select.in{padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.hub{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.hub div{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;text-align:center}.hub .new{border:2px solid var(--amber);background:#fffbea}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{display:none}.kpis,.grid8,.hub{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="note">ตัวอย่างหน้าจอเพื่อดูรูปแบบก่อนสร้างจริง — ข้อมูลทั้งหมดเป็นตัวเลขสมมติ (รายการ Min/Max และจุดตั้งอ้างอิงจากระเบียบ AIAT) ปุ่มยังไม่ทำงานจริง</div>
+<div class="tabs" role="tablist" id="tabs"></div>
+
+<section class="screen" data-t="0. Hub">
+<h1>หน้า Hub — ปุ่มเชื่อมไประบบใหม่</h1><p class="sub">เพิ่มปุ่มเดียว ไม่ต้องใส่รหัสผ่านที่ Hub (ระบบ Environment Store มีบัญชีของตัวเอง)</p>
+<div class="hub"><div><b>Safety</b><br><small>แจ้งอันตราย / อุบัติเหตุ</small></div><div class="new"><b>Environment Store</b><br><small>ตู้ฉุกเฉิน · สโตร์กลาง · ขอราคา</small><br><span class="chip warn">ใหม่</span></div><div><b>UTCMMS</b><br><small>ซ่อมบำรุง</small></div><div><b>E-Checksheet</b><br><small>เช็คชีต</small></div></div>
+</section>
+
+<section class="screen" data-t="1. หน้าแรก">
+<div class="shell"><div class="side"><b>Environment Store</b><a class="on">หน้าแรก / งานค้าง</a><a>ตรวจตู้</a><a>สโตร์กลาง</a><a>ขอเบิก</a><a>รายการขอราคา</a><a>นำเข้า / M365</a><a>รายงาน</a><a>ตั้งค่า</a></div>
+<div class="main"><h1>หน้าแรก — พฤศจิกายน 2569</h1><p class="sub">สรุปงานตามวงจรรายเดือนของระเบียบ กดตัวเลขหรือชื่อเพื่อเข้าไปดูรายละเอียด</p>
+<div class="weeks"><div class="wk now"><b>สัปดาห์ 1 · ตรวจตู้</b>ส่งแล้ว 5 จาก 8 ตู้</div><div class="wk"><b>สัปดาห์ 2 · เบิก/จ่าย</b>รอจ่าย 2 ใบ</div><div class="wk"><b>สัปดาห์ 4 · นับสต็อก</b>ครบกำหนด 28 พ.ย.</div></div>
+<div class="kpis"><div class="kpi"><b>5/8</b><small>ตู้ที่ตรวจแล้วเดือนนี้</small></div><div class="kpi warn"><b>2</b><small>ใบขอเบิกรอจ่าย</small></div><div class="kpi bad"><b>5</b><small>รายการถึง Min ในสโตร์</small></div><div class="kpi"><b>1</b><small>รายการขอราคา (ร่าง)</small></div></div>
+<h2>สถานะตู้ 8 ตู้ (เดือนนี้)</h2>
+<div class="grid8"><div class="tile ok"><b>1-C1 โรงขยะ</b>ตรวจแล้ว · ครบ</div><div class="tile warn"><b>1-C2 บำบัดน้ำเสีย</b>ตรวจแล้ว · ขาด 3 รายการ</div><div class="tile ok"><b>1-C3 สโตร์น้ำมัน</b>ตรวจแล้ว · ครบ</div><div class="tile bad"><b>2-C1 โรงขยะ</b>ยังไม่ส่ง (เกินกำหนด)</div><div class="tile ok"><b>2-C2 บำบัดน้ำเสีย</b>ตรวจแล้ว · ครบ</div><div class="tile warn"><b>3-C1 โรงขยะ</b>ตรวจแล้ว · ขาด 1 รายการ</div><div class="tile gray"><b>3-C2 บำบัดน้ำเสีย</b>ยังไม่ถึงกำหนด</div><div class="tile gray"><b>3-C3 สโตร์น้ำมัน</b>ยังไม่ถึงกำหนด</div></div>
+<h2 style="margin-top:16px">งานค้างของฉัน</h2>
+<div class="card"><table><tr><th>งาน</th><th>จุด/เอกสาร</th><th>สถานะ</th></tr><tr><td>จ่ายของตามใบขอเบิก</td><td>RQ-2611-0003 (1-C2)</td><td><span class="chip warn">รอจ่าย</span></td></tr><tr><td>ตรวจสอบแถวนำเข้าที่รหัสตู้ไม่ตรง</td><td>นำเข้า M365 · 1 แถว</td><td><span class="chip bad">รอตัดสินใจ</span></td></tr><tr><td>ติดตามตู้ที่ยังไม่ส่งผลตรวจ</td><td>2-C1 โรงขยะ</td><td><span class="chip bad">เกินกำหนด 3 วัน</span></td></tr></table></div>
+</div></div></section>
+
+<section class="screen" data-t="2. ตรวจตู้ (มือถือ)">
+<h1>ตรวจตู้ — หน้าจอมือถือ</h1><p class="sub">สแกน QR ที่ตู้ → นับ → ระบบเทียบกับขั้นต่ำให้ทันที → ถ้าขาด กด «ขอเบิกของที่ขาด» ได้เลย (ไม่ต้องแนบรูป)</p>
+<div class="phone"><div class="top"><b>1-C2 · ระบบบำบัดน้ำเสีย</b><br><small>โรงงาน 1 · ตรวจเดือน พ.ย. 2569 · FM-EN-28</small></div><div class="body">
+<div class="row"><div class="nm">พลั่ว (Shovel)<small>ต้อง ≥ 1 ชิ้น</small></div><div class="step"><span>−</span><em>1</em><span>+</span></div><span class="chip ok">ครบ</span></div>
+<div class="row"><div class="nm">ผ้าถู (Absorbent Clothes)<small>ต้อง ≥ 50 ผืน</small></div><div class="step"><span>−</span><em>38</em><span>+</span></div><span class="chip bad">ขาด 12</span></div>
+<div class="row"><div class="nm">รองเท้าบูท (Boots)<small>ต้อง ≥ 2 คู่</small></div><div class="step"><span>−</span><em>2</em><span>+</span></div><span class="chip ok">ครบ</span></div>
+<div class="row"><div class="nm">ถุงมือยาง (Rubber Gloves)<small>ต้อง ≥ 4 คู่</small></div><div class="step"><span>−</span><em>1</em><span>+</span></div><span class="chip bad">ขาด 3</span></div>
+<div class="row"><div class="nm">ถุงขยะ (Bag)<small>ต้อง ≥ 5 ใบ</small></div><div class="step"><span>−</span><em>5</em><span>+</span></div><span class="chip ok">ครบ</span></div>
+<div class="row"><div class="nm">ไฟฉาย (Spot light)<small>ต้อง ≥ 1 ชิ้น · สภาพ</small></div><div class="step"><span>−</span><em>1</em><span>+</span></div><span class="chip warn">ชำรุด</span></div>
+<div class="row"><div class="nm">… โรลปลั๊กไฟ · สายยาง · ปั๊ม · สลิง</div><span class="chip gray">ครบ 4 รายการ</span></div>
+<h2 style="margin-top:10px">5 องค์ประกอบมาตรฐาน</h2><div style="font-size:14px;line-height:1.9">☑ ป้ายบ่งชี้ &nbsp; ☑ เบอร์โทรฉุกเฉิน &nbsp; ☑ กล่องเอกสาร<br>☑ ตัวตู้/ประตู &nbsp; ☐ ล้อตู้ (ล็อกไม่อยู่) &nbsp; ☑ พื้นที่รอบตู้</div>
+<div class="banner"><b>สรุป:</b> ขาด 2 รายการ + ชำรุด 1 รายการ<br>ผ้าถู 12 ผืน · ถุงมือยาง 3 คู่ · ไฟฉาย 1 (เปลี่ยน)</div>
+<button class="btn amber big">ขอเบิกของที่ขาด (3 รายการ)</button><div style="height:8px"></div><button class="btn big">ส่งผลตรวจ</button><div style="height:10px"></div></div></div>
+</section>
+
+<section class="screen" data-t="3. สโตร์กลาง">
+<div class="shell"><div class="side"><b>Environment Store</b><a>หน้าแรก / งานค้าง</a><a>ตรวจตู้</a><a class="on">สโตร์กลาง</a><a>ขอเบิก</a><a>รายการขอราคา</a><a>นำเข้า / M365</a><a>รายงาน</a><a>ตั้งค่า</a></div>
+<div class="main"><h1>สโตร์กลาง — ยอดคงเหลือเทียบ Min/Max</h1><p class="sub">ขีดน้ำเงิน = Min · ปลายแถบ = Max · แดง = ถึง/ต่ำกว่า Min (ต้องขอราคาเพื่อสั่งซื้อ)</p>
+<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn sec">รับเข้า</button><button class="btn sec">จ่ายออก</button><button class="btn sec">นับสต็อกประจำเดือน</button><button class="btn amber" style="margin-left:auto">สร้างรายการขอราคา (5 รายการถึง Min)</button></div>
+<div class="card"><table><tr><th>#</th><th>รายการ</th><th>หน่วย</th><th>Min</th><th>Max</th><th>คงเหลือ</th><th style="width:200px"></th><th>สถานะ</th></tr>
+<tr><td>1</td><td>พลั่ว (Shovel)</td><td>ชิ้น</td><td>1</td><td>2</td><td><b>2</b></td><td><div class="bar"><i style="width:100%"></i><u style="left:50%"></u></div></td><td><span class="chip ok">ปกติ</span></td></tr>
+<tr><td>2</td><td>ผ้าถู (Absorbent Clothes)</td><td>ผืน</td><td>100</td><td>600</td><td><b>85</b></td><td><div class="bar"><i class="low" style="width:14%"></i><u style="left:16.6%"></u></div></td><td><span class="chip bad">ต่ำกว่า Min</span></td></tr>
+<tr><td>3</td><td>รองเท้าบูท (Boots)</td><td>คู่</td><td>1</td><td>4</td><td><b>3</b></td><td><div class="bar"><i style="width:75%"></i><u style="left:25%"></u></div></td><td><span class="chip ok">ปกติ</span></td></tr>
+<tr><td>4</td><td>ถุงมือยาง (Rubber Gloves)</td><td>คู่</td><td>2</td><td>12</td><td><b>2</b></td><td><div class="bar"><i class="low" style="width:16.6%"></i><u style="left:16.6%"></u></div></td><td><span class="chip bad">ถึง Min</span></td></tr>
+<tr><td>5</td><td>ถุงขยะ (Bag)</td><td>แพ็ค</td><td>1</td><td>12</td><td><b>6</b></td><td><div class="bar"><i style="width:50%"></i><u style="left:8%"></u></div></td><td><span class="chip ok">ปกติ</span></td></tr>
+<tr><td>6</td><td>โรลปลั๊กไฟ (Power Plug Roll)</td><td>ม้วน</td><td>1</td><td>2</td><td><b>1</b></td><td><div class="bar"><i class="low" style="width:50%"></i><u style="left:50%"></u></div></td><td><span class="chip bad">ถึง Min</span></td></tr>
+<tr><td>7</td><td>สายยาง (Tube)</td><td>ม้วน</td><td>- <small>(ถือเป็น 0)</small></td><td>1</td><td><b>0</b></td><td><div class="bar"><i class="low" style="width:0"></i></div></td><td><span class="chip bad">หมด</span></td></tr>
+<tr><td>8</td><td>ปั๊มสูบน้ำ (Pump)</td><td>เครื่อง</td><td>1</td><td>2</td><td><b>2</b></td><td><div class="bar"><i style="width:100%"></i><u style="left:50%"></u></div></td><td><span class="chip ok">ปกติ</span></td></tr>
+<tr><td>9</td><td>สลิงผ้าใบ (Webbing Sling)</td><td>เส้น</td><td>- <small>(ถือเป็น 0)</small></td><td>1</td><td><b>1</b></td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="chip ok">ปกติ</span></td></tr>
+<tr><td>10</td><td>ไฟฉาย (Spot light)</td><td>ชิ้น</td><td>1</td><td>2</td><td><b>1</b></td><td><div class="bar"><i class="low" style="width:50%"></i><u style="left:50%"></u></div></td><td><span class="chip bad">ถึง Min</span></td></tr>
+<tr><td>11</td><td>กระสอบทราย (Sand Bag)</td><td>กระสอบ</td><td>200</td><td>600</td><td><b>340</b></td><td><div class="bar"><i style="width:56%"></i><u style="left:33%"></u></div></td><td><span class="chip ok">ปกติ</span></td></tr></table></div>
+<p class="sub">ประวัติทุกการเคลื่อนไหว (รับ/จ่าย/นับปรับ) กดดูได้ที่แต่ละรายการ · แก้ไม่ได้ ปรับยอดต้องมีรายการและเหตุผล</p></div></div></section>
+
+<section class="screen" data-t="4. ขอเบิก/จ่ายของ">
+<div class="shell"><div class="side"><b>Environment Store</b><a>หน้าแรก / งานค้าง</a><a>ตรวจตู้</a><a>สโตร์กลาง</a><a class="on">ขอเบิก</a><a>รายการขอราคา</a><a>นำเข้า / M365</a><a>รายงาน</a><a>ตั้งค่า</a></div>
+<div class="main"><h1>ใบขอเบิก RQ-2611-0003</h1><p class="sub">สร้างจากผลตรวจตู้ 1-C2 (ผู้ตรวจ: สมชาย · รหัส 10234) — ปริมาณเบิก = ขั้นต่ำ − จำนวนที่นับได้ ปรับได้</p>
+<div class="flow"><span>ตรวจตู้</span><i>›</i><span>ขอเบิก</span><i>›</i><span><b>จ่ายของ (สิ่งแวดล้อม)</b></span><i>›</i><span>ผู้รับยืนยันบรรจุเข้าตู้</span></div>
+<div class="card"><table><tr><th>รายการ</th><th>ขาด</th><th>คงเหลือในสโตร์</th><th>จ่ายจริง</th><th>หมายเหตุ</th></tr>
+<tr><td>ผ้าถู</td><td>12 ผืน</td><td>85</td><td><input class="in" value="12" style="width:70px"></td><td><span class="chip ok">เพียงพอ</span></td></tr>
+<tr><td>ถุงมือยาง</td><td>3 คู่</td><td>2</td><td><input class="in" value="2" style="width:70px"></td><td><span class="chip bad">ของในสโตร์ไม่พอ — จ่ายได้ 2 · ค้าง 1 คู่</span></td></tr>
+<tr><td>ไฟฉาย (เปลี่ยนตัวชำรุด)</td><td>1 ชิ้น</td><td>1</td><td><input class="in" value="1" style="width:70px"></td><td><span class="chip warn">ตัวเดิมส่งซ่อม/จำหน่าย</span></td></tr></table></div>
+<div class="banner">ถุงมือยางค้างจ่าย 1 คู่ และคงเหลือในสโตร์จะเหลือ 0 → ระบบเพิ่มรายการเข้า «รายการขอราคา» ให้อัตโนมัติ</div>
+<div style="display:flex;gap:8px"><button class="btn">จ่ายของและตัดสต็อก</button><button class="btn sec">พิมพ์ใบจ่ายของ</button></div></div></div></section>
+
+<section class="screen" data-t="5. รายการขอราคา">
+<div class="shell"><div class="side"><b>Environment Store</b><a>หน้าแรก / งานค้าง</a><a>ตรวจตู้</a><a>สโตร์กลาง</a><a>ขอเบิก</a><a class="on">รายการขอราคา</a><a>นำเข้า / M365</a><a>รายงาน</a><a>ตั้งค่า</a></div>
+<div class="main"><h1>รายการขอราคา RFQ-2611-0001 <span class="chip gray">ร่าง</span></h1><p class="sub">ใช้ส่งให้ Maker/ผู้ขายเพื่อขอราคา — ระบุรายการ จำนวน ชนิด/ข้อกำหนด และยี่ห้อที่ต้องการ (ยังไม่มีราคาและยังไม่ต้องอนุมัติ)</p>
+<div class="card"><table><tr><th>#</th><th>รายการ</th><th>ข้อกำหนด (จากระเบียบ)</th><th>ชนิด / ยี่ห้อที่ต้องการ</th><th>จำนวนที่ขอ</th><th>หน่วย</th><th>เหตุผล</th></tr>
+<tr><td>1</td><td>ผ้าถู</td><td><small>ผ้าสะอาด ดูดซับของเหลวได้</small></td><td><input class="in" placeholder="ชนิด/ยี่ห้อ"></td><td><input class="in" value="515" style="width:80px"></td><td>ผืน</td><td><span class="chip bad">ต่ำกว่า Min</span> 85 / Min 100</td></tr>
+<tr><td>2</td><td>ถุงมือยาง</td><td><small>ไนไตรล์ ป้องกันสารเคมี</small></td><td><input class="in" placeholder="ชนิด/ยี่ห้อ"></td><td><input class="in" value="10" style="width:80px"></td><td>คู่</td><td><span class="chip bad">ถึง Min</span> 2 / Min 2</td></tr>
+<tr><td>3</td><td>โรลปลั๊กไฟ</td><td><small>มอก. มีเบรกเกอร์ 3×1.5 sq.mm ≥16A ยาว ≥20 ม.</small></td><td><input class="in" placeholder="ชนิด/ยี่ห้อ"></td><td><input class="in" value="1" style="width:80px"></td><td>ม้วน</td><td><span class="chip bad">ถึง Min</span> 1 / Min 1</td></tr>
+<tr><td>4</td><td>สายยาง</td><td><small>ขนาด 1 นิ้ว ยาว ≥8 ม.</small></td><td><input class="in" placeholder="ชนิด/ยี่ห้อ"></td><td><input class="in" value="1" style="width:80px"></td><td>ม้วน</td><td><span class="chip bad">หมด</span> 0</td></tr>
+<tr><td>5</td><td>ไฟฉาย</td><td><small>LED ไร้สาย แบตในตัว ≥50W</small></td><td><input class="in" placeholder="ชนิด/ยี่ห้อ"></td><td><input class="in" value="1" style="width:80px"></td><td>ชิ้น</td><td><span class="chip bad">ถึง Min</span> 1 / Min 1</td></tr></table></div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label>ส่งถึง Maker/ผู้ขาย <select class="in"><option>เลือกจากทะเบียนผู้ขาย…</option></select></label><button class="btn">ส่งออก Excel / PDF</button><button class="btn sec">ทำเครื่องหมาย «ส่งขอราคาแล้ว»</button><button class="btn sec">รับของเข้าสโตร์</button></div>
+<p class="sub" style="margin-top:12px">จำนวนที่ขอ = Max − คงเหลือ − ที่สั่งค้าง (แก้ได้) · เมื่อของมาถึง กด «รับของเข้าสโตร์» ระบบเพิ่มสต็อกและบันทึกประวัติ</p></div></div></section>
+
+<section class="screen" data-t="6. ฟอร์ม Microsoft Forms">
+<h1>ฟอร์ม Microsoft Forms — ผู้ตรวจกรอกโดยไม่ล็อกอิน</h1><p class="sub">เปิดจาก QR ที่ตู้ (รหัสจุดตั้งใส่ให้แล้ว) ยืนยันด้วยรหัสพนักงานและรหัสตู้ที่เป็นตัวอักษร/ตัวเลข — ไม่มีการแนบรูป</p>
+<div class="form"><div class="hd"><b>ตรวจตู้อุปกรณ์ฉุกเฉิน (FM-EN-28)</b><br><small>ตู้: 1-C2 ระบบบำบัดน้ำเสีย · งวด 2569-11</small></div>
+<div class="q"><label>รหัสพนักงาน *</label><input placeholder="เช่น 10234"></div><div class="q"><label>ชื่อ-นามสกุล *</label><input></div><div class="q"><label>รหัสตู้ (ติดอยู่ที่กล่องเอกสาร) *</label><input placeholder="ตัวอักษรและตัวเลข"></div>
+<div class="q"><label>พลั่ว (จำนวน) *</label><input value="1"></div><div class="q"><label>ผ้าถู (จำนวน) *</label><input value="38"></div><div class="q"><label>ถุงมือยาง (คู่) *</label><input value="1"></div><div class="q"><label>… (รายการที่เหลือ 7 ข้อ) · องค์ประกอบมาตรฐาน 5 ข้อ · ความเห็นเพิ่มเติม</label></div>
+<div class="q" style="text-align:right"><button class="btn" style="background:#6a2fbf">ส่ง</button></div></div>
+<div class="flow" style="justify-content:center;margin-top:14px"><span>ผู้ตรวจส่งฟอร์ม</span><i>›</i><span>Power Automate</span><i>›</i><span>รายการ SharePoint</span><i>›</i><span>ระบบดึงทุก ~5 นาที</span><i>›</i><span>ตารางพัก → ตรวจอัตโนมัติ</span></div>
+</section>
+
+<section class="screen" data-t="7. สถานะเชื่อมต่อ M365">
+<div class="shell"><div class="side"><b>Environment Store</b><a>หน้าแรก / งานค้าง</a><a>ตรวจตู้</a><a>สโตร์กลาง</a><a>ขอเบิก</a><a>รายการขอราคา</a><a class="on">นำเข้า / M365</a><a>รายงาน</a><a>ตั้งค่า</a></div>
+<div class="main"><h1>นำเข้าจาก Microsoft 365</h1><p class="sub">ระบบดึงข้อมูลเอง ผ่านกฎแล้วยอมรับอัตโนมัติ ที่ไม่ผ่านจะค้างให้คุณตัดสิน</p>
+<div class="kpis"><div class="kpi"><b>10:42</b><small>ดึงล่าสุดวันนี้ · ปกติ</small></div><div class="kpi"><b>12</b><small>แถวดึงเข้าเดือนนี้</small></div><div class="kpi"><b>11</b><small>ยอมรับอัตโนมัติ</small></div><div class="kpi bad"><b>1</b><small>รอตัดสินใจ</small></div></div>
+<div style="margin-bottom:10px"><button class="btn sec">ดึงทันที</button> <button class="btn sec">นำเข้าไฟล์ Excel (ทางสำรอง)</button></div>
+<div class="card"><table><tr><th>เวลาส่ง</th><th>จุด</th><th>ผู้ตรวจ (รหัส)</th><th>ผลตรวจ</th><th>สถานะ</th><th></th></tr>
+<tr><td>04 พ.ย. 09:12</td><td>1-C2</td><td>สมชาย (10234)</td><td>ขาด 2 · ชำรุด 1</td><td><span class="chip ok">ยอมรับอัตโนมัติ</span></td><td></td></tr>
+<tr><td>04 พ.ย. 10:30</td><td>3-C1</td><td>วิภา (10877)</td><td>ขาด 1</td><td><span class="chip ok">ยอมรับอัตโนมัติ</span></td><td></td></tr>
+<tr><td>05 พ.ย. 08:05</td><td>2-C2</td><td>ประสิทธิ์ (10999)</td><td>ครบ</td><td><span class="chip bad">รหัสตู้ไม่ตรง</span></td><td><button class="btn sec" style="padding:4px 10px">ตัดสินใจ</button></td></tr>
+<tr><td>05 พ.ย. 13:40</td><td>1-C1</td><td>สมศักดิ์ (10456)</td><td>ครบ</td><td><span class="chip ok">ยอมรับอัตโนมัติ</span></td><td></td></tr></table></div>
+<p class="sub">กฎยอมรับอัตโนมัติ: รหัสพนักงานอยู่ในทะเบียน · รหัสตู้ถูก · อยู่ในงวด · ไม่ซ้ำ · จำนวนสมเหตุผล</p></div></div></section>
+
+<script>
+var secs=[].slice.call(document.querySelectorAll('.screen')),tabs=document.getElementById('tabs');
+function show(i){secs.forEach(function(s,j){s.classList.toggle('on',i===j)});[].forEach.call(tabs.children,function(b,j){b.setAttribute('aria-selected',i===j)});location.hash='s'+i}
+secs.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.textContent=s.getAttribute('data-t');b.onclick=function(){show(i)};tabs.appendChild(b)});
+show(Math.max(0,Math.min(secs.length-1,parseInt((location.hash||'#s1').slice(2),10)||0)));
+</script>
+</body></html>
