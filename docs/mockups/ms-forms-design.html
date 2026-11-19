@@ -1,4 +1,4 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ออกแบบฟอร์ม Microsoft Forms · ตรวจตู้ฉุกเฉิน</title>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ออกแบบฟอร์ม Microsoft Forms · ตรวจตู้ฉุกเฉิน (ฉบับแก้ไขตามคอมเมนต์)</title>
 <style>
 :root{--p:#6a2fbf;--bg:#f3f0fa;--line:#d9d3e8;--t:#1b2433;--m:#5b6573;--ok:#1a8f4d;--bad:#b3261e}
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--t);font-size:15px}
@@ -7,59 +7,85 @@
 .form{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
 .hd{background:var(--p);color:#fff;padding:16px}.sec{background:#ece6f8;padding:8px 16px;font-weight:700;color:#4a2090}
 .q{padding:12px 16px;border-bottom:1px solid var(--line)}.q label{display:block;font-weight:700;margin-bottom:3px}.q label i{color:var(--bad);font-style:normal}.q small{display:block;color:var(--m);margin-bottom:5px}
-.in{border:1px solid #bbb;border-radius:4px;padding:7px;color:#888;background:#fafafa}.opt{display:flex;gap:14px;flex-wrap:wrap}.opt span{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:14px}
-.tag{display:inline-block;background:#e8effb;border:1px solid #c5d4f1;border-radius:6px;padding:1px 8px;font-size:12px;color:#1d4fa8;margin-left:6px}
+.in{border:1px solid #bbb;border-radius:4px;padding:7px;color:#888;background:#fafafa}.in.lock{background:#eef2f7;color:#1b2433;font-weight:700;border-style:dashed}.opt{display:flex;gap:10px;flex-wrap:wrap}.opt span{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:14px}
+.img{width:84px;height:84px;border-radius:8px;background:linear-gradient(135deg,#e8effb,#d9d3e8);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--m);flex:none}
+.tag{display:inline-block;background:#e8effb;border:1px solid #c5d4f1;border-radius:6px;padding:1px 8px;font-size:12px;color:#1d4fa8;margin-left:6px;font-weight:400}
+.chg{background:#fff4f2;border:1px solid #f0b8b2;border-radius:6px;padding:2px 8px;font-size:12px;color:var(--bad);font-weight:700;display:inline-block;margin-bottom:4px}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;font-size:13.5px}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#ece6f8}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:12px}.card li{margin:4px 0}
 .btn{display:inline-block;background:var(--p);color:#fff;border-radius:6px;padding:8px 22px;font-weight:700}
+.flow{counter-reset:s;list-style:none;padding:0;margin:0}.flow li{counter-increment:s;display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}.flow li:before{content:counter(s);background:var(--p);color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
 @media(max-width:900px){.cols{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
-<h1>ออกแบบฟอร์ม Microsoft Forms — ตรวจตู้อุปกรณ์ฉุกเฉิน (FM-EN-28)</h1>
-<p class="sub">ซ้าย = หน้าตาที่ผู้ตรวจเห็น (ตัวอย่าง) · ขวา = ชนิดคำถาม/การตรวจสอบ/ตัวตั้งค่าที่ต้องกำหนดใน Forms · ฟอร์มเดียวใช้ได้ทุกตู้ ผู้ตรวจเปิดจาก QR ที่ติดตู้ (QR ใส่รหัสจุดมาให้แล้ว)</p>
+<h1>ออกแบบฟอร์ม Microsoft Forms — ตรวจตู้อุปกรณ์ฉุกเฉิน (FM-EN-28) · ฉบับแก้ไข</h1>
+<p class="sub">แก้ตามคอมเมนต์สีแดง · ป้าย <span class="chg">แก้ไข</span> = จุดที่เปลี่ยนจากฉบับก่อน · ซ้าย = หน้าที่ผู้ตรวจเห็น · ขวา = ค่าที่ต้องตั้งและคำตอบข้อสงสัย</p>
 <div class="cols"><div>
 
-<div class="form"><div class="hd"><b style="font-size:18px">ตรวจตู้อุปกรณ์ฉุกเฉิน (FM-EN-28)</b><br><small>ฝ่ายสิ่งแวดล้อม · ไม่ต้องเข้าสู่ระบบ · ใช้เวลาประมาณ 3 นาที · ไม่ต้องถ่ายรูป</small></div>
-<div class="sec">ส่วนที่ 1 — ยืนยันตัวผู้ตรวจ</div>
+<div class="form"><div class="hd"><b style="font-size:18px">ตรวจตู้อุปกรณ์ฉุกเฉิน (FM-EN-28)</b><br><small>ฝ่ายสิ่งแวดล้อม · ไม่ต้องเข้าสู่ระบบ · ต้องสแกน QR ที่ตู้เพื่อเปิดฟอร์ม · ใช้เวลาประมาณ 3 นาที</small></div>
+<div class="sec">ส่วนที่ 1 — ผู้ตรวจและจุดตรวจ</div>
 <div class="q"><label>รหัสพนักงาน <i>*</i></label><small>ตัวเลข 5–6 หลัก ตามบัตรพนักงาน</small><div class="in">กรอกตัวเลข</div></div>
 <div class="q"><label>ชื่อ-นามสกุล <i>*</i></label><div class="in">กรอกคำตอบ</div></div>
-<div class="q"><label>ตู้ที่ตรวจ <i>*</i></label><small>ถ้าสแกน QR ที่ตู้ ค่านี้ถูกเลือกให้แล้ว</small><div class="in">▼ 1-C2 ระบบบำบัดน้ำเสีย</div></div>
-<div class="q"><label>รหัสตู้ (ตัวอักษร+ตัวเลข) <i>*</i></label><small>ดูที่ป้ายในกล่องเอกสารของตู้ เช่น K7M2-QX4P</small><div class="in">กรอกคำตอบ</div></div>
-<div class="sec">ส่วนที่ 2 — นับอุปกรณ์ในตู้ (กรอกจำนวนที่นับได้จริง)</div>
-<div class="q"><label>พลั่ว (ชิ้น) <i>*</i></label><small>มาตรฐาน ≥ 1</small><div class="in">0 – 99</div></div>
-<div class="q"><label>ผ้าถู (ผืน) <i>*</i></label><small>มาตรฐาน ≥ 50</small><div class="in">0 – 999</div></div>
-<div class="q"><label>รองเท้าบูท (คู่) <i>*</i></label><small>มาตรฐาน ≥ 2</small><div class="in">0 – 99</div></div>
-<div class="q"><label>ถุงมือยาง (คู่) <i>*</i></label><small>มาตรฐาน ≥ 4</small><div class="in">0 – 99</div></div>
-<div class="q" style="color:var(--m)">… ถุงขยะ · โรลปลั๊กไฟ · สายยาง · ปั๊มสูบน้ำ · สลิงผ้าใบ · ไฟฉาย (รูปแบบเดียวกัน)</div>
-<div class="q"><label>สภาพอุปกรณ์ไฟฟ้า/ไฟฉาย <i>*</i></label><div class="opt"><span>◯ ใช้งานได้</span><span>◯ ชำรุด</span><span>◯ ไม่มีในตู้</span></div></div>
-<div class="sec">ส่วนที่ 3 — องค์ประกอบมาตรฐานของตู้</div>
+<div class="q"><span class="chg">แก้ไข: เพิ่มหน่วยงาน</span><label>หน่วยงาน <i>*</i></label><div class="in">▼ เลือกหน่วยงานของผู้ตรวจ</div></div>
+<div class="q"><span class="chg">แก้ไข: ระบบรู้ตู้จาก QR ไม่ต้องเลือกเอง</span><label>ตู้ที่ตรวจ (กรอกให้จากการสแกน QR) <i>*</i></label><small>ห้ามแก้ไข — ถ้าไม่ตรงกับ QR ระบบจะไม่รับผล</small><div class="in lock">1-C2 · ระบบบำบัดน้ำเสีย · โรงงาน 1</div></div>
+<div class="q"><label>รหัสยืนยันจาก QR (กรอกให้อัตโนมัติ) <i>*</i></label><div class="in lock">••••••••</div></div>
+<div class="sec">ส่วนที่ 2 — นับอุปกรณ์ในตู้ <span class="chg" style="margin-left:6px">แก้ไข: แสดงเป็นรูปภาพ</span></div>
+<div class="q"><div style="display:flex;gap:12px"><div class="img">รูป<br>ผ้าถู</div><div style="flex:1"><label>ผ้าถู <i>*</i> <span class="tag">ของสิ้นเปลือง · นับอย่างเดียว</span></label><small>มาตรฐาน ≥ 50 ผืน · กดรูปเพื่อขยาย</small><div class="in">จำนวนที่สมบูรณ์ใช้งานได้ (ผืน)</div></div></div></div><div class="q"><div style="display:flex;gap:12px"><div class="img">รูป<br>ถุงมือยาง</div><div style="flex:1"><label>ถุงมือยาง <i>*</i> <span class="tag">ของสิ้นเปลือง · นับอย่างเดียว</span></label><small>มาตรฐาน ≥ 4 คู่ · กดรูปเพื่อขยาย</small><div class="in">จำนวนที่สมบูรณ์ใช้งานได้ (คู่)</div></div></div></div><div class="q"><div style="display:flex;gap:12px"><div class="img">รูป<br>ถุงขยะ</div><div style="flex:1"><label>ถุงขยะ <i>*</i> <span class="tag">ของสิ้นเปลือง · นับอย่างเดียว</span></label><small>มาตรฐาน ≥ 5 แพ็ค · กดรูปเพื่อขยาย</small><div class="in">จำนวนที่สมบูรณ์ใช้งานได้ (แพ็ค)</div></div></div></div><div class="q"><div style="display:flex;gap:12px"><div class="img">รูป<br>พลั่ว</div><div style="flex:1"><label>พลั่ว <i>*</i> <span class="tag" style="background:#fff1d6;border-color:#e8c36f;color:#b26a00">ไม่ใช่ของสิ้นเปลือง · ระบุสภาพ</span></label><small>มาตรฐาน ≥ 1 ชิ้น · กดรูปเพื่อขยาย</small><div class="in">จำนวนที่สมบูรณ์ใช้งานได้ (ชิ้น)</div><div class="opt" style="margin-top:6px"><span>◯ ปกติ</span><span>◯ ชำรุด</span><span>◯ ไม่มีในตู้</span></div></div></div></div><div class="q"><div style="display:flex;gap:12px"><div class="img">รูป<br>รองเท้าบูท</div><div style="flex:1"><label>รองเท้าบูท <i>*</i> <span class="tag" style="background:#fff1d6;border-color:#e8c36f;color:#b26a00">ไม่ใช่ของสิ้นเปลือง · ระบุสภาพ</span></label><small>มาตรฐาน ≥ 2 คู่ · กดรูปเพื่อขยาย</small><div class="in">จำนวนที่สมบูรณ์ใช้งานได้ (คู่)</div><div class="opt" style="margin-top:6px"><span>◯ ปกติ</span><span>◯ ชำรุด</span><span>◯ ไม่มีในตู้</span></div></div></div></div><div class="q"><div style="display:flex;gap:12px"><div class="img">รูป<br>ไฟฉาย</div><div style="flex:1"><label>ไฟฉาย <i>*</i> <span class="tag" style="background:#fff1d6;border-color:#e8c36f;color:#b26a00">ไม่ใช่ของสิ้นเปลือง · ระบุสภาพ</span></label><small>มาตรฐาน ≥ 1 ชิ้น · กดรูปเพื่อขยาย</small><div class="in">จำนวนที่สมบูรณ์ใช้งานได้ (ชิ้น)</div><div class="opt" style="margin-top:6px"><span>◯ ปกติ</span><span>◯ ชำรุด</span><span>◯ ไม่มีในตู้</span></div></div></div></div>
+<div class="q" style="color:var(--m)">… อุปกรณ์ที่เหลือ (โรลปลั๊กไฟ · สายยาง · ปั๊มสูบน้ำ · สลิงผ้าใบ ฯลฯ) แสดงเป็นการ์ดรูปแบบเดียวกัน — ของที่ไม่ใช่ของสิ้นเปลืองจะมีช่องระบุสภาพทุกชิ้น</div>
+<div class="sec">ส่วนที่ 3 — องค์ประกอบมาตรฐานของตู้ (ตามที่ตรวจแล้ว ใช้ตามเดิม)</div>
 <div class="q"><label>ข้อที่เรียบร้อย (ติ๊กทุกข้อที่ใช่)</label><div class="opt" style="flex-direction:column;gap:4px"><span>☐ ป้ายบ่งชี้ชัดเจน</span><span>☐ เบอร์โทรฉุกเฉินติดอยู่</span><span>☐ กล่องเอกสารครบ</span><span>☐ ตัวตู้/ประตูปกติ</span><span>☐ ล้อตู้ล็อกอยู่ / ตู้เคลื่อนที่ได้</span><span>☐ พื้นที่รอบตู้โล่ง</span></div></div>
 <div class="q"><label>หมายเหตุ/ปัญหาที่พบ</label><div class="in" style="height:60px">ไม่บังคับ</div></div>
-<div class="q"><label>ยืนยันว่าข้อมูลนี้ตรวจและนับจริงโดยข้าพเจ้า <i>*</i></label><div class="opt"><span>◯ ยืนยัน</span></div></div>
-<div class="q" style="text-align:right"><span class="btn">ส่ง</span></div></div>
+<div class="q"><label>ยืนยันว่าตรวจและนับจริงที่ตู้โดยข้าพเจ้า <i>*</i></label><div class="opt"><span>◯ ยืนยัน</span></div></div>
+<div class="q" style="text-align:right"><span class="btn">ส่งให้หัวหน้า (SV) ยืนยัน</span></div></div>
 
-<div class="form"><div class="hd" style="background:#4b9a6a"><b>หน้าขอบคุณ (ข้อความหลังส่ง)</b></div><div class="q">ส่งผลตรวจแล้ว ขอบคุณครับ/ค่ะ<br>ถ้าพบของขาด ฝ่ายสิ่งแวดล้อมจะได้รับแจ้งอัตโนมัติและเตรียมจ่ายของให้ ไม่ต้องกรอกซ้ำ<br><small>ส่งซ้ำได้ ระบบนับเฉพาะครั้งล่าสุดของงวดนั้น</small></div></div>
+<div class="form"><div class="hd" style="background:#4b9a6a"><b>หน้าขอบคุณ (ข้อความหลังส่ง)</b> <span class="chg" style="margin-left:6px">แก้ไข</span></div><div class="q">ส่งผลตรวจให้หัวหน้า (SV) ยืนยันแล้ว<br>ถ้าต้องแก้ไข ให้ส่งฟอร์มใหม่จากตู้เดิมก่อนที่หัวหน้าจะกดยืนยัน<br>เมื่อฝ่ายสิ่งแวดล้อมนัดวัน-เวลา คุณและหัวหน้าจะได้รับแจ้ง <b>«ให้มารับอุปกรณ์ในวันที่ xx เวลา xx»</b> ทางอีเมล/Teams<br><small>(Forms แสดงข้อความตายตัวเท่านั้น วัน-เวลาจริงส่งทางอีเมล/Teams อัตโนมัติ — ดูด้านขวา)</small></div></div>
 </div><div>
 
+<h2>รูทการทำงานทั้งระบบ <span class="chg">เพิ่มใหม่ตามคอมเมนต์</span></h2>
+<div class="card"><ol class="flow">
+<li><span><b>พนักงานตรวจ</b> สแกน QR → นับ → ส่ง (ก่อนหัวหน้ายืนยัน ส่งใหม่เพื่อแก้ได้)</span></li>
+<li><span><b>หัวหน้า (SV) ยืนยัน</b> ผ่านอีเมล/Teams Approvals — กดอนุมัติ = ล็อกผล หน้างานแก้ต่อไม่ได้ (ส่วนกลางแก้ได้พร้อมเหตุผล)</span></li>
+<li><span>ระบบสรุปรายงานเข้า<b>ส่วนกลาง</b>ทันที</span></li>
+<li><span>ส่วนกลางเห็นว่า<b>ต้องเบิกเท่าไร / ต้องเพิ่มสต็อกเท่าไร</b></span></li>
+<li><span>ซื้อเติม (รายการขอราคา) → <b>ยืนยันการรับของเข้าสโตร์</b></span></li>
+<li><span>นัดวัน-เวลา → พนักงานมาเบิกของไปเติมตู้</span></li>
+<li><span>พนักงานกด<b>ยืนยันว่าเติมของเรียบร้อยแล้ว</b></span></li>
+<li><span>ระบบแสดงสถานะของ<b>ในตู้และในสโตร์</b>ที่แดชบอร์ด</span></li></ol></div>
+
+<h2>ตอบคำถามจากคอมเมนต์</h2>
+<div class="card"><ul>
+<li><b>ระบุจุดตรวจด้วย QR/barcode ได้ไหม — ได้ (ใช้ QR):</b> QR ที่ติดตู้เป็นลิงก์ฟอร์มที่กรอกตู้และรหัสยืนยันไว้ล่วงหน้า ผู้ตรวจไม่ต้องเลือกหรือพิมพ์เอง · barcode แบบแท่งใส่ลิงก์ยาวนี้ไม่ได้ จึงใช้ QR (กล้องมือถือสแกนได้เลย)</li>
+<li><b>ต้องไปที่ตู้จริง:</b> รหัสใน QR เปลี่ยนทุกงวด และพิมพ์ใหม่แจกที่ตู้ — ภาพถ่าย QR เก่าใช้ไม่ได้ · <u>ข้อจำกัด:</u> ถ้ามีคนถ่ายรูป QR งวดปัจจุบันไปกรอกที่อื่น ระบบแยกไม่ได้ จึงมีสุ่มตรวจจริงเป็นระยะเป็นมาตรการเสริม</li>
+<li><b>ระบบรู้ตู้เองได้อย่างไร:</b> จากค่าตู้และรหัสใน QR แล้วเซิร์ฟเวอร์เทียบกับทะเบียน (Forms ล็อกช่องไม่ให้แก้ไม่ได้ จึงเทียบที่เซิร์ฟเวอร์)</li>
+<li><b>แก้ไขก่อนหัวหน้า submit:</b> ผู้ตอบแบบไม่ล็อกอินแก้คำตอบเดิมใน Forms ไม่ได้ จึงใช้ «ส่งใหม่ — ฉบับล่าสุดทับฉบับเดิมและยกเลิกคำขอยืนยันเดิม» · เมื่อหัวหน้ากดยืนยัน ผลถูกล็อก</li>
+<li><b>หัวหน้ายืนยันอย่างไร:</b> Power Automate ส่ง Approvals (อีเมล/Teams) พร้อมสรุปจำนวนให้หัวหน้าของหน่วยงานนั้น <span class="tag">IT ต้องยืนยันสิทธิ์ใช้งาน</span> ถ้าหัวหน้าไม่มีบัญชี M365 ใช้ลิงก์ยืนยันสำรองที่ตรวจรหัสพนักงานหัวหน้า</li>
+<li><b>แจ้งวัน-เวลารับของในหน้าขอบคุณ:</b> ทำไม่ได้ในหน้าของ Forms (ข้อความตายตัว) จึงให้ระบบส่งอีเมล/Teams อัตโนมัติถึงผู้ตรวจ (ตามอีเมล/Teams ในทะเบียนผู้ตรวจ) และหัวหน้าเมื่อส่วนกลางนัดวัน-เวลาแล้ว</li>
+</ul></div>
+
+<h2>ระบบแจ้งเตือนถึงวัน-เวลา ตรวจ/เบิกของ <span class="chg">เพิ่มใหม่</span></h2>
+<div class="card"><table><tr><th>ถึงใคร</th><th>เมื่อไร</th><th>เรื่อง</th></tr>
+<tr><td>ผู้ตรวจ + หัวหน้า</td><td>ก่อนวันตรวจ 3 วัน / ในวันตรวจ / เลยกำหนด</td><td>ถึงรอบตรวจตู้ (พร้อมลิงก์ QR)</td></tr>
+<tr><td>หัวหน้า</td><td>เมื่อมีผลตรวจรออนุมัติ / ค้างเกิน 1 วัน</td><td>กรุณายืนยันผลตรวจ</td></tr>
+<tr><td>ผู้ตรวจ + หัวหน้า</td><td>เมื่อส่วนกลางนัดวัน-เวลา และก่อนถึงวันรับ 1 วัน</td><td>มารับอุปกรณ์วันที่ xx เวลา xx</td></tr>
+<tr><td>ส่วนกลาง</td><td>มีผลตรวจใหม่ / ถึงวันจ่ายของ / ของถึง Min / ครบกำหนดนับสต็อก</td><td>ต้องดำเนินการ (ลิงก์ไปหน้าที่เกี่ยวข้อง)</td></tr></table>
+<p class="sub" style="margin:8px 0 0">ใช้ช่องทางอีเมล/Teams และข้อความมาตรฐานที่ผู้ดูแลระบบแก้ได้บนหน้าเว็บ เหมือนระบบ Safety · วัน-เวลาและจำนวนวันล่วงหน้าตั้งค่าได้</p></div>
+
 <h2>ตั้งค่าใน Forms (ครั้งเดียว)</h2>
-<div class="card"><ul><li><b>ใครตอบได้:</b> «ทุกคนที่มีลิงก์» (Anyone can respond) — ไม่ต้องล็อกอิน</li><li><b>บันทึกชื่อ:</b> ปิด (ผู้ตอบไม่ระบุตัวตนใน Forms; ระบุตัวด้วยรหัสพนักงานในฟอร์มเอง)</li><li><b>ไม่ใช้คำถามแนบไฟล์:</b> ต้องล็อกอิน M365 จึงไม่ใช้ (ตามที่ตกลง ไม่ต้องแนบรูป)</li><li><b>ลำดับคำถามสลับ:</b> ปิด · <b>ตอบได้หลายครั้ง:</b> เปิด</li><li><b>สิ่งแวดล้อมเจ้าของฟอร์ม:</b> ใช้บัญชีกลาง «Group Form» ของฝ่าย ไม่ใช่บัญชีบุคคล (ไม่หายเมื่อเจ้าตัวลาออก)</li><li><b>QR ที่ตู้:</b> ลิงก์ฟอร์มที่ใส่ค่าตู้ล่วงหน้า (Get pre-filled URL) แยก 1 QR ต่อตู้</li></ul></div>
+<div class="card"><ul><li><b>ใครตอบได้:</b> «ทุกคนที่มีลิงก์» — ไม่ต้องล็อกอิน · <b>บันทึกชื่อ:</b> ปิด</li><li><b>ไม่ใช้คำถามแนบไฟล์</b> (รูปในฟอร์มเป็นรูปประกอบคำถาม ไม่ใช่รูปที่ผู้ตรวจส่งมา)</li><li><b>ตอบได้หลายครั้ง:</b> เปิด (ใช้ส่งใหม่เพื่อแก้ก่อนหัวหน้ายืนยัน)</li><li><b>เจ้าของฟอร์ม:</b> บัญชีกลาง «Group Form» ของฝ่าย</li><li><b>QR ที่ตู้:</b> ลิงก์เติมค่าล่วงหน้า แยก 1 QR ต่อตู้ ต่อรอบ</li></ul></div>
 
 <h2>ชนิดคำถามและการตรวจในฟอร์ม</h2>
 <table><tr><th>คำถาม</th><th>ชนิด</th><th>กฎ</th></tr>
-<tr><td>รหัสพนักงาน</td><td>ข้อความ</td><td>บังคับ · เช็คตัวเลข 5–6 หลัก (ถ้ารุ่น Forms รองรับ regex <span class="tag">ตรวจสอบก่อน</span>)</td></tr>
-<tr><td>ชื่อ-นามสกุล</td><td>ข้อความ</td><td>บังคับ</td></tr>
-<tr><td>ตู้ที่ตรวจ</td><td>ตัวเลือกแบบเลื่อนลง</td><td>บังคับ · 8 ตัวเลือก ตามทะเบียนตู้</td></tr>
-<tr><td>รหัสตู้</td><td>ข้อความ</td><td>บังคับ · ยาว 8–12 ตัว A–Z/0–9 (ตรวจจริงที่เซิร์ฟเวอร์)</td></tr>
-<tr><td>จำนวนแต่ละรายการ</td><td>ข้อความแบบตัวเลข</td><td>บังคับ · จำนวนเต็ม ≥ 0 และไม่เกินเพดาน (กันพิมพ์ผิด)</td></tr>
-<tr><td>สภาพอุปกรณ์</td><td>ตัวเลือกเดียว</td><td>บังคับ</td></tr>
-<tr><td>องค์ประกอบมาตรฐาน</td><td>ตัวเลือกหลายข้อ</td><td>ไม่บังคับ (ไม่ติ๊ก = ไม่เรียบร้อย)</td></tr>
-<tr><td>ยืนยันตรวจจริง</td><td>ตัวเลือกเดียว</td><td>บังคับ</td></tr></table>
+<tr><td>รหัสพนักงาน / ชื่อ</td><td>ข้อความ</td><td>บังคับ · ตัวเลข 5–6 หลัก</td></tr>
+<tr><td>หน่วยงาน</td><td>ตัวเลือกแบบเลื่อนลง</td><td>บังคับ · ตามรายชื่อหน่วยงาน</td></tr>
+<tr><td>ตู้ + รหัสยืนยัน</td><td>ข้อความ (เติมจาก QR)</td><td>บังคับ · รูปแบบรหัสตู้ตามระเบียบ (procedure) · ตรวจที่เซิร์ฟเวอร์</td></tr>
+<tr><td>จำนวนที่สมบูรณ์ แต่ละรายการ</td><td>ข้อความแบบตัวเลข + รูปประกอบ</td><td>บังคับ · จำนวนเต็ม ≥ 0 ไม่เกินเพดาน</td></tr>
+<tr><td>สภาพ (เฉพาะที่ไม่ใช่ของสิ้นเปลือง)</td><td>ตัวเลือกเดียว</td><td>บังคับ · ปกติ/ชำรุด/ไม่มี</td></tr>
+<tr><td>องค์ประกอบมาตรฐาน / หมายเหตุ / ยืนยัน</td><td>หลายข้อ / ข้อความ / ตัวเลือกเดียว</td><td>ตามเดิม</td></tr></table>
 
 <h2>ตรวจความถูกต้องที่เซิร์ฟเวอร์ (หลังดึง)</h2>
-<div class="card"><ul><li>รหัสพนักงานอยู่ในทะเบียนผู้ตรวจที่ได้รับอนุญาต</li><li>รหัสตู้ตรงกับตู้ที่เลือก (เก็บแบบแฮช เปลี่ยนรหัสได้เมื่อรั่ว)</li><li>ส่งอยู่ในช่วงงวดตรวจ · จำนวนไม่เกินเพดานที่สมเหตุสมผล</li><li>ผ่านทุกข้อ → ยอมรับอัตโนมัติ · ไม่ผ่าน → ค้างหน้า «นำเข้า / M365» ให้เจ้าหน้าที่ตัดสิน</li><li>สุ่มตรวจจริงเป็นระยะ เพราะฟอร์มไม่ล็อกอิน</li></ul></div>
+<div class="card"><ul><li>รหัสพนักงานอยู่ในทะเบียนผู้ตรวจที่ได้รับอนุญาต และหน่วยงานตรงกับตู้</li><li>ตู้และรหัสยืนยันตรงกับ QR ของงวดนั้น</li><li>ส่งในช่วงงวดตรวจ · จำนวนไม่เกินเพดาน · ฉบับล่าสุดก่อนหัวหน้ายืนยันเป็นฉบับที่ใช้</li><li>หัวหน้าที่ยืนยันเป็นหัวหน้าของหน่วยงานนั้นจริง</li><li>ผ่านทุกข้อ → ยอมรับอัตโนมัติ · ไม่ผ่าน → ค้างให้ส่วนกลางตัดสิน · สุ่มตรวจจริงเป็นระยะ</li></ul></div>
 
 <h2>แมปคำตอบ → ฟิลด์ในระบบ</h2>
-<table><tr><th>Forms</th><th>ฟิลด์ตารางพัก</th></tr><tr><td>เวลาส่ง (อัตโนมัติ)</td><td>submitted_at</td></tr><tr><td>รหัสพนักงาน / ชื่อ</td><td>inspector_id / inspector_name</td></tr><tr><td>ตู้ + รหัสตู้</td><td>cabinet_ref / cabinet_code_hash</td></tr><tr><td>จำนวนแต่ละรายการ</td><td>count[item]</td></tr><tr><td>สภาพ / องค์ประกอบ / หมายเหตุ</td><td>condition / checks / note</td></tr></table>
+<table><tr><th>Forms</th><th>ฟิลด์ตารางพัก</th></tr><tr><td>เวลาส่ง (อัตโนมัติ)</td><td>submitted_at</td></tr><tr><td>รหัสพนักงาน / ชื่อ / หน่วยงาน</td><td>inspector_id / inspector_name / dept</td></tr><tr><td>ตู้ + รหัสยืนยันจาก QR</td><td>cabinet_ref / qr_token_hash</td></tr><tr><td>จำนวนที่สมบูรณ์ + สภาพ ต่อรายการ</td><td>good_count[item] / condition[item]</td></tr><tr><td>องค์ประกอบ / หมายเหตุ</td><td>checks / note</td></tr><tr><td>การยืนยันของหัวหน้า</td><td>sv_id / sv_approved_at / locked</td></tr></table>
 
-<h2>ข้อควรรู้</h2>
-<div class="card"><ul><li>การตรวจรูปแบบข้อความด้วย regex และกำหนดค่าตัวเลขใน Forms ขึ้นกับรุ่น/ผู้เช่า M365 ของโรงงาน — ถ้าไม่มี ระบบยังตรวจซ้ำที่เซิร์ฟเวอร์ได้ครบ</li><li>ตัวอย่างนี้ยังไม่ได้สร้างใน Forms จริง; เมื่ออนุมัติ ผมจะทำคู่มือสร้างฟอร์มทีละขั้น + ไฟล์ Power Automate flow ให้ฝ่าย IT</li></ul></div>
+<p class="sub" style="margin-top:14px">ตัวอย่างนี้ยังไม่ได้สร้างใน Forms จริง · รูปในการ์ดเป็นที่ว่างรูป (ใส่รูปอุปกรณ์จริงตอนสร้างฟอร์ม)</p>
 </div></div></div></body></html>

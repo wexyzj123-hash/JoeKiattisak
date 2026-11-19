@@ -107,7 +107,7 @@ input.in{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inh
 <section class="screen" data-t="5. ขอเบิก/จ่ายของ">
 <div class="shell"><div class="side"><b>Environment Store</b><a>หน้าแรก / งานค้าง</a><a>ตรวจตู้</a><a>สโตร์กลาง</a><a class="on">ขอเบิก</a><a>รายการขอราคา</a><a>นำเข้า / M365</a><a>รายงาน</a><a>ตั้งค่า</a></div>
 <div class="main"><h1>ใบขอเบิก RQ-2611-0003</h1><p class="sub">สร้างจากผลตรวจตู้ 1-C2 (ผู้ตรวจ: สมชาย · รหัส 10234) — ปริมาณเบิก = ขั้นต่ำ − จำนวนที่นับได้ ปรับได้</p>
-<div class="flow"><span>ตรวจตู้</span><i>›</i><span>ขอเบิก</span><i>›</i><span><b>จ่ายของ (สิ่งแวดล้อม)</b></span><i>›</i><span>ผู้รับยืนยันบรรจุเข้าตู้</span></div>
+<div class="flow"><span>พนักงานตรวจ</span><i>›</i><span>หัวหน้า (SV) ยืนยัน</span><i>›</i><span>ส่วนกลางสรุป เบิก/เพิ่มสต็อก</span><i>›</i><span>ซื้อเติม › ยืนยันรับของ</span><i>›</i><span><b>จ่ายของ (สิ่งแวดล้อม)</b></span><i>›</i><span>พนักงานยืนยันเติมของเรียบร้อย</span></div>
 <div class="card"><table><tr><th>รายการ</th><th>ขาด</th><th>คงเหลือในสโตร์</th><th>จ่ายจริง</th><th>หมายเหตุ</th></tr>
 <tr><td>ผ้าถู</td><td>12 ผืน</td><td>85</td><td><input class="in" value="12" style="width:70px"></td><td><span class="chip ok">เพียงพอ</span></td></tr>
 <tr><td>ถุงมือยาง</td><td>3 คู่</td><td>2</td><td><input class="in" value="2" style="width:70px"></td><td><span class="chip bad">ของในสโตร์ไม่พอ — จ่ายได้ 2 · ค้าง 1 คู่</span></td></tr>
@@ -130,10 +130,10 @@ input.in{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inh
 <section class="screen" data-t="7. ฟอร์ม Microsoft Forms">
 <h1>ฟอร์ม Microsoft Forms — ผู้ตรวจกรอกโดยไม่ล็อกอิน</h1><p class="sub">เปิดจาก QR ที่ตู้ (รหัสจุดตั้งใส่ให้แล้ว) ยืนยันด้วยรหัสพนักงานและรหัสตู้ที่เป็นตัวอักษร/ตัวเลข — ไม่มีการแนบรูป</p>
 <div class="form"><div class="hd"><b>ตรวจตู้อุปกรณ์ฉุกเฉิน (FM-EN-28)</b><br><small>ตู้: 1-C2 ระบบบำบัดน้ำเสีย · งวด 2569-11</small></div>
-<div class="q"><label>รหัสพนักงาน *</label><input placeholder="เช่น 10234"></div><div class="q"><label>ชื่อ-นามสกุล *</label><input></div><div class="q"><label>รหัสตู้ (ติดอยู่ที่กล่องเอกสาร) *</label><input placeholder="ตัวอักษรและตัวเลข"></div>
+<div class="q"><label>รหัสพนักงาน *</label><input placeholder="เช่น 10234"></div><div class="q"><label>ชื่อ-นามสกุล *</label><input></div><div class="q"><label>หน่วยงาน *</label><input placeholder="เลือกหน่วยงาน"></div><div class="q"><label>ตู้ที่ตรวจ (กรอกจากการสแกน QR) *</label><input value="1-C2 ระบบบำบัดน้ำเสีย" readonly></div>
 <div class="q"><label>พลั่ว (จำนวน) *</label><input value="1"></div><div class="q"><label>ผ้าถู (จำนวน) *</label><input value="38"></div><div class="q"><label>ถุงมือยาง (คู่) *</label><input value="1"></div><div class="q"><label>… (รายการที่เหลือ 7 ข้อ) · องค์ประกอบมาตรฐาน 5 ข้อ · ความเห็นเพิ่มเติม</label></div>
 <div class="q" style="text-align:right"><button class="btn" style="background:#6a2fbf">ส่ง</button></div></div>
-<div class="flow" style="justify-content:center;margin-top:14px"><span>ผู้ตรวจส่งฟอร์ม</span><i>›</i><span>Power Automate</span><i>›</i><span>รายการ SharePoint</span><i>›</i><span>ระบบดึงทุก ~5 นาที</span><i>›</i><span>ตารางพัก → ตรวจอัตโนมัติ</span></div>
+<div class="flow" style="justify-content:center;margin-top:14px"><span>ผู้ตรวจส่งฟอร์ม</span><i>›</i><span>หัวหน้ายืนยัน (Approvals)</span><i>›</i><span>Power Automate</span><i>›</i><span>รายการ SharePoint</span><i>›</i><span>ระบบดึงทุก ~5 นาที</span><i>›</i><span>ตารางพัก → ตรวจอัตโนมัติ</span></div>
 </section>
 
 <section class="screen" data-t="8. สถานะเชื่อมต่อ M365">
