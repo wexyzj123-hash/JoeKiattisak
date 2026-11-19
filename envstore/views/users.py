@@ -54,7 +54,7 @@ def update(uid):
     if pw and len(pw) < MIN_PASSWORD:
         flash(f"รหัสผ่านต้องยาวอย่างน้อย {MIN_PASSWORD} ตัวอักษร")
         return redirect("/admin/users")
-    db.execute("UPDATE users SET role=?, active=?, unit=? WHERE id=?", (role, active, f.get("unit", "").strip()[:100], uid))
+    db.execute("UPDATE users SET role=?, active=?, unit=? WHERE id=?", (role, active, (f["unit"] if "unit" in f else row["unit"]).strip()[:100], uid))
     if pw:
         db.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(pw), uid))
     flash("บันทึกแล้ว")

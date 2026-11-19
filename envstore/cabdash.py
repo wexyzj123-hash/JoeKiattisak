@@ -76,7 +76,7 @@ def matrix_xlsx(m: dict) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "สถานะตู้"
-    head = ["ตู้", "ชื่อ", "โรงงาน"] + [i["name"] for i in m["items"]] + ["ตรวจล่าสุด", "สถานะ"]
+    head = ["ตู้", "ชื่อ", "โรงงาน"] + [safe_cell(i["name"]) for i in m["items"]] + ["ตรวจล่าสุด", "สถานะ"]
     for c, h in enumerate(head, 1):
         ws.cell(row=1, column=c, value=h).font = Font(bold=True)
     for r, row in enumerate(m["rows"], 2):

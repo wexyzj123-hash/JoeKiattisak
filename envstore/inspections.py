@@ -43,6 +43,12 @@ def submit(db, cabinet_id: int, user_id, counts: dict, conditions: dict, checks,
     with txn(db):
         if db.execute("SELECT 1 FROM inspections WHERE cabinet_id=? AND period=? AND status='confirmed'", (cabinet_id, period)).fetchone():
             return 0, ["งวดนี้หัวหน้า (SV) ยืนยันผลตรวจแล้ว — ส่งใหม่ไม่ได้ ติดต่อส่วนกลางหากต้องแก้ไข"]
+        old = db.execute("SELECT r.id, (SELECT COALESCE(SUM(qty_issued),0) FROM requisition_lines l WHERE l.requisition_id=r.id) AS issued "
+                         "FROM requisitions r JOIN inspections s ON s.id=r.inspection_id WHERE s.cabinet_id=? AND s.period=? AND s.status='submitted'", (cabinet_id, period)).fetchall()
+        if any(r["issued"] > 0 for r in old):
+            return 0, ["ผลตรวจฉบับก่อนมีใบขอเบิกที่จ่ายของไปแล้ว — ส่งใหม่ไม่ได้ ติดต่อส่วนกลาง"]
+        for r in old:
+            db.execute("UPDATE requisitions SET status='cancelled' WHERE id=? AND status='open'", (r["id"],))
         db.execute("UPDATE inspections SET status='superseded' WHERE cabinet_id=? AND period=? AND status='submitted'", (cabinet_id, period))
         iid = db.execute("INSERT INTO inspections(cabinet_id, period, inspector_id, checks, note) VALUES(?,?,?,?,?)",
                          (cabinet_id, period, user_id, ",".join(ch), note)).lastrowid
@@ -88,6 +94,8 @@ def confirm(db, inspection_id: int, user) -> list[str]:
             return ["คุณไม่มีสิทธิ์ยืนยันผลตรวจของตู้นี้ (ต้องเป็นหัวหน้าของหน่วยงานเดียวกับตู้)"]
         if s["status"] != "submitted":
             return ["ผลตรวจนี้ยืนยันแล้วหรือถูกแทนที่ด้วยฉบับใหม่"]
+        if user["role"] != "admin" and s["inspector_id"] is not None and s["inspector_id"] == user["id"]:
+            return ["ยืนยันผลตรวจของตัวเองไม่ได้ — ต้องให้หัวหน้าอีกคนในหน่วยงานยืนยัน"]
         db.execute("UPDATE inspections SET status='confirmed', confirmed_by=?, confirmed_at=datetime('now','localtime') WHERE id=?", (user["id"], inspection_id))
         rid = requisitions.ensure_for_inspection(db, inspection_id, user["id"])
         if rid:

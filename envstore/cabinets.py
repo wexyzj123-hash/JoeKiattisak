@@ -26,6 +26,8 @@ def qr_token(secret: str, code: str, period: str) -> str:
 
 def token_ok(secret: str, code: str, token: str, today: date) -> bool:
     token = token or ""
+    if not token.isascii():
+        return False
     return any(hmac.compare_digest(token, qr_token(secret, code, p)) for p in (period_of(today), prev_period(today)))
 
 
@@ -38,6 +40,8 @@ def create(db, code: str, name: str, plant: str, unit: str, copy_from=None):
         errors.append("รหัสตู้นี้ถูกใช้แล้ว")
     if not name or len(name) > 120:
         errors.append("กรุณากรอกชื่อตู้ (ไม่เกิน 120 ตัวอักษร)")
+    if not (unit or "").strip():
+        errors.append("กรุณาระบุหน่วยงานของตู้ (ใช้กำหนดหัวหน้า SV ผู้ยืนยัน)")
     if errors:
         return 0, errors
     from .ledger import txn

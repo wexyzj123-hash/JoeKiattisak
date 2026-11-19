@@ -46,14 +46,21 @@ def edit(cid):
         f = request.form
         name, unit = (f.get("name_th") or "").strip(), (f.get("unit") or "").strip()[:100]
         raw = {i["id"]: f.get(f"req_{i['id']}", "") for i in items.list_items(db)}
-        errors = cabinets.save_standard(db, cid, raw)
+        errors = []
         if not name or len(name) > 120:
             errors.append("กรุณากรอกชื่อตู้ (ไม่เกิน 120 ตัวอักษร)")
+        if not unit:
+            errors.append("กรุณาระบุหน่วยงานของตู้")
+        if not errors:
+            from ..ledger import txn
+            with txn(db):
+                errors = cabinets.save_standard(db, cid, raw)
+                if not errors:
+                    db.execute("UPDATE cabinets SET name_th=?, plant=?, unit=?, active=? WHERE id=?", (name, (f.get("plant") or "").strip()[:60], unit, 1 if f.get("active") else 0, cid))
         if errors:
             for e in errors:
                 flash(e)
         else:
-            db.execute("UPDATE cabinets SET name_th=?, plant=?, unit=?, active=? WHERE id=?", (name, (f.get("plant") or "").strip()[:60], unit, 1 if f.get("active") else 0, cid))
             flash("บันทึกแล้ว")
         return redirect(f"/admin/cabinets/{cid}")
     cur = {r["item_id"]: r["required_qty"] for r in db.execute("SELECT item_id, required_qty FROM cabinet_items WHERE cabinet_id=?", (cid,))}

@@ -23,15 +23,15 @@ def test_create_copies_default_standard(db):
 
 
 def test_copy_from_copies_another_cabinets_standard(db):
-    a, _ = cabinets.create(db, "A-1", "ก", "", "")
+    a, _ = cabinets.create(db, "A-1", "ก", "", "u")
     cabinets.save_standard(db, a, {db.execute("SELECT id FROM items WHERE name_th LIKE 'กระสอบ%'").fetchone()[0]: "300"})
-    b, errs = cabinets.create(db, "A-2", "ข", "", "", copy_from=a)
+    b, errs = cabinets.create(db, "A-2", "ข", "", "u", copy_from=a)
     assert errs == [] and [(r["name_th"].split(" ")[0], r["required_qty"]) for r in cabinets.standard(db, b)] == [("กระสอบทราย", 300)]
 
 
 def test_duplicate_code_and_bad_code_rejected(db):
-    cabinets.create(db, "1-C2", "x", "", "")
-    assert cabinets.create(db, "1-c2", "y", "", "")[1] and cabinets.create(db, "a b", "y", "", "")[1] and cabinets.create(db, "ok", " ", "", "")[1]
+    cabinets.create(db, "1-C2", "x", "", "u")
+    assert cabinets.create(db, "1-c2", "y", "", "u")[1] and cabinets.create(db, "a b", "y", "", "u")[1] and cabinets.create(db, "ok", " ", "", "u")[1]
 
 
 def test_token_valid_current_and_previous_month_only():
@@ -45,14 +45,14 @@ def test_token_valid_current_and_previous_month_only():
 
 @pytest.mark.parametrize("bad", ["-1", "1.5", "x", "²", "1000001"])
 def test_required_qty_validation(db, bad):
-    cid, _ = cabinets.create(db, "Z-1", "z", "", "")
+    cid, _ = cabinets.create(db, "Z-1", "z", "", "u")
     iid = db.execute("SELECT id FROM items LIMIT 1").fetchone()[0]
     before = len(cabinets.standard(db, cid))
     assert cabinets.save_standard(db, cid, {iid: bad}) and len(cabinets.standard(db, cid)) == before
 
 
 def test_qr_page_admin_only_and_contains_svg(app, db):
-    cid, _ = cabinets.create(db, "1-C2", "x", "", "")
+    cid, _ = cabinets.create(db, "1-C2", "x", "", "u")
     assert login(app, "viewer").get(f"/admin/cabinets/{cid}/qr").status_code == 403
     html = login(app, "admin").get(f"/admin/cabinets/{cid}/qr").get_data(as_text=True)
     assert "<svg" in html and "/inspect/1-C2?t=" in html
