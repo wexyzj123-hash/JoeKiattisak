@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% block title %}{{ 'รับเข้า' if kind == 'receive' else 'จ่ายออก' }} · Environment Store{% endblock %}
+{% block body %}
+<h1>{{ 'รับเข้าสโตร์' if kind == 'receive' else 'จ่ายออกจากสโตร์' }}</h1>
+<div class="card"><form method="post" action="/store/{{ kind }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>รายการ <select name="item_id" required>{% for it in items %}<option value="{{ it['id'] }}">{{ it['name_th'] }} (คงเหลือ {{ (bals.get(it['id'], 0))|qty }} {{ it['unit'] }})</option>{% endfor %}</select></label>
+  <label>จำนวน <input name="qty" inputmode="numeric" required></label>
+  {% if kind == 'issue' %}<label>ผู้รับ/จ่ายให้ <input name="to_whom" maxlength="100"></label>{% endif %}
+  <label>หมายเหตุ <input name="note" maxlength="300"></label>
+  <button type="submit">{{ 'บันทึกรับเข้า' if kind == 'receive' else 'บันทึกจ่ายออก' }}</button>
+</form></div>
+{% endblock %}
