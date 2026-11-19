@@ -1,0 +1,78 @@
+"""envstore/views/cabinets.py — ผู้ดูแลจัดการตู้, รายการมาตรฐาน, QR"""
+from __future__ import annotations
+
+import io
+from datetime import date
+
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request
+
+from .. import cabinets, items
+from ..db import get_db
+from ..ledger import ascii_int
+from ..security import permission_required
+
+bp = Blueprint("cabinets_admin", __name__)
+
+
+@bp.route("/admin/cabinets")
+@permission_required("cabinets.manage")
+def index():
+    db = get_db()
+    rows = db.execute("SELECT c.*, (SELECT COUNT(*) FROM cabinet_items ci WHERE ci.cabinet_id=c.id) AS n_items FROM cabinets c ORDER BY c.code").fetchall()
+    return render_template("cabinets_admin.html", rows=rows)
+
+
+@bp.route("/admin/cabinets", methods=["POST"])
+@permission_required("cabinets.manage")
+def create():
+    db, f = get_db(), request.form
+    cid, errors = cabinets.create(db, f.get("code"), f.get("name_th"), f.get("plant"), f.get("unit"), copy_from=ascii_int(f.get("copy_from", "")) or None)
+    for e in errors:
+        flash(e)
+    if cid:
+        flash("เพิ่มตู้แล้ว — ตรวจรายการมาตรฐานของตู้ด้านล่าง")
+        return redirect(f"/admin/cabinets/{cid}")
+    return redirect("/admin/cabinets")
+
+
+@bp.route("/admin/cabinets/<int:cid>", methods=["GET", "POST"])
+@permission_required("cabinets.manage")
+def edit(cid):
+    db = get_db()
+    cab = db.execute("SELECT * FROM cabinets WHERE id=?", (cid,)).fetchone()
+    if cab is None:
+        abort(404)
+    if request.method == "POST":
+        f = request.form
+        name, unit = (f.get("name_th") or "").strip(), (f.get("unit") or "").strip()[:100]
+        raw = {i["id"]: f.get(f"req_{i['id']}", "") for i in items.list_items(db)}
+        errors = cabinets.save_standard(db, cid, raw)
+        if not name or len(name) > 120:
+            errors.append("กรุณากรอกชื่อตู้ (ไม่เกิน 120 ตัวอักษร)")
+        if errors:
+            for e in errors:
+                flash(e)
+        else:
+            db.execute("UPDATE cabinets SET name_th=?, plant=?, unit=?, active=? WHERE id=?", (name, (f.get("plant") or "").strip()[:60], unit, 1 if f.get("active") else 0, cid))
+            flash("บันทึกแล้ว")
+        return redirect(f"/admin/cabinets/{cid}")
+    cur = {r["item_id"]: r["required_qty"] for r in db.execute("SELECT item_id, required_qty FROM cabinet_items WHERE cabinet_id=?", (cid,))}
+    return render_template("cabinet_edit.html", cab=cab, items=items.list_items(db), cur=cur)
+
+
+@bp.route("/admin/cabinets/<int:cid>/qr")
+@permission_required("cabinets.manage")
+def qr(cid):
+    import qrcode
+    import qrcode.image.svg
+    db = get_db()
+    cab = db.execute("SELECT * FROM cabinets WHERE id=?", (cid,)).fetchone()
+    if cab is None:
+        abort(404)
+    period = cabinets.period_of(date.today())
+    token = cabinets.qr_token(current_app.config["SECRET_KEY"], cab["code"], period)
+    base = (request.host_url or "/").rstrip("/") + (current_app.config.get("URL_PREFIX") or "")
+    url = f"{base}/inspect/{cab['code']}?t={token}"
+    buf = io.BytesIO()
+    qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
+    return render_template("cabinet_qr.html", cab=cab, period=period, url=url, svg=buf.getvalue().decode("utf-8").split("?>", 1)[-1])

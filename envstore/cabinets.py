@@ -1,0 +1,79 @@
+"""envstore/cabinets.py — ตู้อุปกรณ์ฉุกเฉิน, รายการมาตรฐานต่อตู้, โทเคน QR รายงวด"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+from datetime import date
+
+from .ledger import MAX_QTY, ascii_int
+
+DEFAULT_STANDARD = {"พลั่ว": 1, "ผ้าถู": 50, "รองเท้าบูท": 2, "ถุงมือยาง": 4, "ถุงขยะ": 5, "โรลปลั๊กไฟ": 1, "สายยาง": 1, "ไฟฉาย": 1}
+CODE_RE = re.compile(r"^[A-Za-z0-9._-]{2,20}$")
+
+
+def period_of(d: date) -> str:
+    return f"{d:%Y-%m}"
+
+
+def prev_period(d: date) -> str:
+    return f"{d.year - 1}-12" if d.month == 1 else f"{d.year}-{d.month - 1:02d}"
+
+
+def qr_token(secret: str, code: str, period: str) -> str:
+    return hmac.new(str(secret).encode(), f"{code.lower()}|{period}".encode(), hashlib.sha256).hexdigest()[:12]
+
+
+def token_ok(secret: str, code: str, token: str, today: date) -> bool:
+    token = token or ""
+    return any(hmac.compare_digest(token, qr_token(secret, code, p)) for p in (period_of(today), prev_period(today)))
+
+
+def create(db, code: str, name: str, plant: str, unit: str, copy_from=None):
+    code, name = (code or "").strip(), (name or "").strip()
+    errors = []
+    if not CODE_RE.match(code):
+        errors.append("รหัสตู้ใช้ตัวอักษรอังกฤษ ตัวเลข . _ - ยาว 2-20 ตัวอักษร")
+    elif db.execute("SELECT 1 FROM cabinets WHERE lower(code)=lower(?)", (code,)).fetchone():
+        errors.append("รหัสตู้นี้ถูกใช้แล้ว")
+    if not name or len(name) > 120:
+        errors.append("กรุณากรอกชื่อตู้ (ไม่เกิน 120 ตัวอักษร)")
+    if errors:
+        return 0, errors
+    from .ledger import txn
+    with txn(db):
+        cid = db.execute("INSERT INTO cabinets(code, name_th, plant, unit) VALUES(?,?,?,?)", (code, name, (plant or "").strip()[:60], (unit or "").strip()[:100])).lastrowid
+        if copy_from:
+            db.execute("INSERT INTO cabinet_items(cabinet_id, item_id, required_qty) SELECT ?, item_id, required_qty FROM cabinet_items WHERE cabinet_id=?", (cid, copy_from))
+        else:
+            for prefix, qty in DEFAULT_STANDARD.items():
+                row = db.execute("SELECT id FROM items WHERE name_th LIKE ? ORDER BY id LIMIT 1", (prefix + "%",)).fetchone()
+                if row:
+                    db.execute("INSERT INTO cabinet_items(cabinet_id, item_id, required_qty) VALUES(?,?,?)", (cid, row[0], qty))
+    return cid, []
+
+
+def standard(db, cabinet_id):
+    return db.execute("SELECT ci.item_id, ci.required_qty, i.name_th, i.unit, i.consumable, i.spec FROM cabinet_items ci JOIN items i ON i.id=ci.item_id "
+                      "WHERE ci.cabinet_id=? AND i.active=1 ORDER BY i.sort, i.id", (cabinet_id,)).fetchall()
+
+
+def save_standard(db, cabinet_id, raw: dict) -> list[str]:
+    """raw: item_id → ข้อความจำนวนมาตรฐาน (ว่าง/0 = ไม่มีรายการนี้ในตู้)"""
+    clean, errors = {}, []
+    for item_id, text in raw.items():
+        if (text or "").strip() == "":
+            continue
+        n = ascii_int(text)
+        if n is None or n > MAX_QTY:
+            errors.append(f"จำนวนมาตรฐานต้องเป็นจำนวนเต็มตั้งแต่ 0 ถึง {MAX_QTY:,}")
+        elif n > 0:
+            clean[item_id] = n
+    if errors:
+        return errors
+    from .ledger import txn
+    with txn(db):
+        db.execute("DELETE FROM cabinet_items WHERE cabinet_id=?", (cabinet_id,))
+        for item_id, n in clean.items():
+            db.execute("INSERT INTO cabinet_items(cabinet_id, item_id, required_qty) VALUES(?,?,?)", (cabinet_id, item_id, n))
+    return []

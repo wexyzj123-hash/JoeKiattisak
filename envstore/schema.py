@@ -77,10 +77,76 @@ CREATE TABLE IF NOT EXISTS rfq_lines (
     received_qty INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS doc_counters (key TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS cabinets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    name_th TEXT NOT NULL,
+    plant TEXT NOT NULL DEFAULT '',
+    unit TEXT NOT NULL DEFAULT '',
+    active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS cabinet_items (
+    cabinet_id INTEGER NOT NULL REFERENCES cabinets(id),
+    item_id INTEGER NOT NULL REFERENCES items(id),
+    required_qty INTEGER NOT NULL,
+    PRIMARY KEY (cabinet_id, item_id)
+);
+CREATE TABLE IF NOT EXISTS inspections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cabinet_id INTEGER NOT NULL REFERENCES cabinets(id),
+    period TEXT NOT NULL,
+    inspector_id INTEGER REFERENCES users(id),
+    status TEXT NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','confirmed','superseded')),
+    checks TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    submitted_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    confirmed_by INTEGER REFERENCES users(id),
+    confirmed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_insp_cab_period ON inspections(cabinet_id, period);
+CREATE TABLE IF NOT EXISTS inspection_lines (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    inspection_id INTEGER NOT NULL REFERENCES inspections(id),
+    item_id INTEGER NOT NULL REFERENCES items(id),
+    required_qty INTEGER NOT NULL,
+    counted_qty INTEGER NOT NULL,
+    condition TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS requisitions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    number TEXT NOT NULL UNIQUE,
+    cabinet_id INTEGER NOT NULL REFERENCES cabinets(id),
+    inspection_id INTEGER NOT NULL UNIQUE REFERENCES inspections(id),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','issued','confirmed','cancelled')),
+    pickup_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    issued_at TEXT,
+    confirmed_by INTEGER REFERENCES users(id),
+    confirmed_at TEXT
+);
+CREATE TABLE IF NOT EXISTS requisition_lines (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    requisition_id INTEGER NOT NULL REFERENCES requisitions(id),
+    item_id INTEGER NOT NULL REFERENCES items(id),
+    qty_needed INTEGER NOT NULL,
+    qty_issued INTEGER NOT NULL DEFAULT 0,
+    reason TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL,
+    link TEXT NOT NULL DEFAULT '',
+    dedupe_key TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    read_at TEXT
+);
 """
 
 
 def ensure_schema(con) -> None:
     con.executescript(DDL)
+    if "unit" not in {r[1] for r in con.execute("PRAGMA table_info(users)")}:
+        con.execute("ALTER TABLE users ADD COLUMN unit TEXT NOT NULL DEFAULT ''")
     from . import items
     items.seed_regulation_items(con)

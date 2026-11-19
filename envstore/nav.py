@@ -23,8 +23,10 @@ MENU = (
     ("ภาพรวม", (("หน้าแรก", "/", "overview", "store.view"),)),
     ("สโตร์กลาง", (("ยอดคงเหลือ", "/store", "layers", "store.view"), ("รับเข้า", "/store/receive", "plus", "store.move"),
                   ("จ่ายออก", "/store/issue", "logout", "store.move"), ("นับสต็อก", "/store/count", "check", "store.move"))),
+    ("ตู้ฉุกเฉิน", (("แดชบอร์ดตู้", "/cabinets", "overview", "store.view"), ("ตรวจตู้", "/inspections", "clipboard", "store.view"),
+                  ("ใบขอเบิก", "/requisitions", "file", "store.view"), ("Control List", "/control-list", "check", "store.view"))),
     ("จัดซื้อ", (("รายการขอราคา", "/rfq", "clipboard", "store.view"),)),
-    ("ผู้ดูแลระบบ", (("รายการอุปกรณ์", "/admin/items", "sliders", "items.manage"), ("ผู้ใช้งาน", "/admin/users", "users", "users.manage"))),
+    ("ผู้ดูแลระบบ", (("รายการอุปกรณ์", "/admin/items", "sliders", "items.manage"), ("ตู้ฉุกเฉิน (ผู้ดูแล)", "/admin/cabinets", "building", "cabinets.manage"), ("ผู้ใช้งาน", "/admin/users", "users", "users.manage"))),
 )
 
 

@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block title %}ตู้ฉุกเฉิน · ผู้ดูแล{% endblock %}
+{% block body %}
+<h1>ตู้ฉุกเฉิน</h1>
+<div class="card table-wrap"><table><tr><th>รหัส</th><th>ชื่อ</th><th>โรงงาน</th><th>หน่วยงาน</th><th>รายการ</th><th>สถานะ</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r['code'] }}</td><td>{{ r['name_th'] }}</td><td>{{ r['plant'] }}</td><td>{{ r['unit'] }}</td><td>{{ r['n_items'] }}</td><td>{{ 'ใช้งาน' if r['active'] else 'ปิด' }}</td>
+<td><a href="/admin/cabinets/{{ r['id'] }}">แก้ไข/มาตรฐาน</a> · <a href="/admin/cabinets/{{ r['id'] }}/qr">QR</a></td></tr>
+{% else %}<tr><td colspan="7" class="muted">ยังไม่มีตู้ — เพิ่มด้านล่าง</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>เพิ่มตู้</h2><form method="post" action="/admin/cabinets"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>รหัสตู้ (เช่น 1-C2) <input name="code" required></label><label>ชื่อ <input name="name_th" required></label>
+<label>โรงงาน <input name="plant"></label><label>หน่วยงาน (ตรงกับหน่วยงานของ SV) <input name="unit"></label>
+<label>คัดลอกรายการมาตรฐานจาก <select name="copy_from"><option value="">ค่าตั้งต้นตามระเบียบ</option>{% for r in rows %}<option value="{{ r['id'] }}">{{ r['code'] }}</option>{% endfor %}</select></label>
+<button type="submit">เพิ่ม</button></form></div>
+{% endblock %}

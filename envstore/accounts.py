@@ -29,7 +29,7 @@ def validate_new(db, username: str, name: str, password: str, role: str) -> list
     return errors
 
 
-def create_user(db, *, username: str, name: str, password: str, role: str) -> int:
-    cur = db.execute("INSERT INTO users(username, name, role, password_hash) VALUES(?,?,?,?)",
-                     (username, name.strip(), role, hash_password(password)))
+def create_user(db, *, username: str, name: str, password: str, role: str, unit: str = "") -> int:
+    cur = db.execute("INSERT INTO users(username, name, role, password_hash, unit) VALUES(?,?,?,?,?)",
+                     (username, name.strip(), role, hash_password(password), (unit or "").strip()[:100]))
     return cur.lastrowid

@@ -29,7 +29,7 @@ def create():
         for e in errors:
             flash(e)
     else:
-        accounts.create_user(db, username=f["username"].strip(), name=f["name"], password=f["password"], role=f["role"])
+        accounts.create_user(db, username=f["username"].strip(), name=f["name"], password=f["password"], role=f["role"], unit=f.get("unit", ""))
         flash("เพิ่มผู้ใช้แล้ว")
     return redirect("/admin/users")
 
@@ -54,7 +54,7 @@ def update(uid):
     if pw and len(pw) < MIN_PASSWORD:
         flash(f"รหัสผ่านต้องยาวอย่างน้อย {MIN_PASSWORD} ตัวอักษร")
         return redirect("/admin/users")
-    db.execute("UPDATE users SET role=?, active=? WHERE id=?", (role, active, uid))
+    db.execute("UPDATE users SET role=?, active=?, unit=? WHERE id=?", (role, active, f.get("unit", "").strip()[:100], uid))
     if pw:
         db.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(pw), uid))
     flash("บันทึกแล้ว")

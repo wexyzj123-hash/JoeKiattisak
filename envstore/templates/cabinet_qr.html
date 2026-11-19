@@ -1,0 +1,7 @@
+{% extends "layout.html" %}
+{% block title %}QR {{ cab['code'] }}{% endblock %}
+{% block body %}
+<h1>QR ตู้ {{ cab['code'] }} — {{ cab['name_th'] }}</h1>
+<p class="muted">รหัสในลิงก์เปลี่ยนทุกงวด (งวดนี้ {{ period }}) พิมพ์ใหม่ติดที่ตู้ทุกเดือน — ผู้ตรวจต้องสแกนที่ตู้และเข้าสู่ระบบ</p>
+<div class="card" style="text-align:center"><div style="max-width:320px;margin:0 auto;background:#fff;padding:12px">{{ svg|safe }}</div><p><code>{{ url }}</code></p></div>
+{% endblock %}
