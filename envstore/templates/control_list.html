@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}Control List{% endblock %}
+{% block body %}
+<h1>รายการควบคุมอุปกรณ์ฉุกเฉิน (Control List) ปีงบประมาณ {{ fy + 543 }}</h1>
+<p class="muted">เม.ย. {{ fy + 543 }} – มี.ค. {{ fy + 544 }} · «ตรวจ» = จำนวนตู้ที่ตรวจรายการนี้ในเดือน · «สั่งซื้อ» = จำนวนใบขอราคาที่มีรายการนี้ · <a href="/control-list?fy={{ fy - 1 }}">ปีก่อน</a> · <a href="/control-list?fy={{ fy + 1 }}">ปีถัดไป</a> · <a href="/control-list.xlsx?fy={{ fy }}">ส่งออก Excel</a></p>
+<div class="card table-wrap"><table><tr><th rowspan="2">รายการ</th><th rowspan="2">Max</th><th rowspan="2">Min</th>{% for m in months %}<th colspan="2">{{ m }}</th>{% endfor %}</tr>
+<tr>{% for m in months %}<th>ตรวจ</th><th>สั่ง</th>{% endfor %}</tr>
+{% for r in rows %}<tr><td>{{ r.item['name_th'] }}</td><td>{{ r.item['max_qty']|qty }}</td><td>{{ r.item['min_qty'] if r.item['min_qty'] is not none else '-' }}</td>{% for c in r.cells %}<td>{{ c.inspected or '' }}</td><td>{{ c.ordered or '' }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+{% endblock %}

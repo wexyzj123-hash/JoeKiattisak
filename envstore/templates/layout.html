@@ -21,6 +21,7 @@
   <div class="main-col">
     <header class="topbar">
       <span style="flex:1"></span>
+      <a class="icon-btn" href="/notifications" aria-label="การแจ้งเตือน{{ ' (' ~ unread_count ~ ' ใหม่)' if unread_count }}">{{ icon('bell', 20) }}{% if unread_count %}<span class="badge">{{ unread_count }}</span>{% endif %}</a>
       <button type="button" class="icon-btn" data-theme-toggle aria-label="สลับธีมสว่าง/มืด" title="สลับธีมสว่าง/มืด">{{ icon('sun-moon', 20) }}</button>
       <details class="user-menu">
         <summary aria-label="เมนูผู้ใช้: {{ g.user['name'] }}">{{ icon('user', 18) }}<span class="who">{{ g.user['name'] }}</span>{{ icon('chevron-down', 16) }}</summary>

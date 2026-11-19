@@ -16,5 +16,22 @@ if __name__ == "__main__":
     from waitress import serve
     port = int(os.environ.get("ENV_PORT", "5300"))
     app = create_app()
+    if os.environ.get("ENV_DISABLE_BACKGROUND") != "1":
+        import threading
+        import time
+
+        def _loop():
+            from envstore import db as envdb, reminders
+            while True:
+                try:
+                    con = envdb.connect(app.config["DATABASE"])
+                    try:
+                        reminders.run(con)
+                    finally:
+                        con.close()
+                except Exception as exc:  # noqa: BLE001 — งานเตือนพังต้องไม่ล้มเว็บ
+                    print("reminders error:", exc)
+                time.sleep(3600)
+        threading.Thread(target=_loop, daemon=True, name="envstore-reminders").start()
     print(f"envstore พร้อมที่ http://0.0.0.0:{port}")
     serve(app, host="0.0.0.0", port=port)

@@ -1,0 +1,91 @@
+from datetime import date
+
+import pytest
+
+from envstore import inspections, notify, reminders, requisitions
+from envstore.db import connect
+from tests.envstore.conftest import csrf
+from tests.envstore.helpers import full_counts, login, make_cabinet, sql, stock
+
+
+@pytest.fixture
+def db(app):
+    con = connect(app.config["DATABASE"])
+    yield con
+    con.close()
+
+
+def _users(app):
+    from envstore.accounts import create_user
+    con = connect(app.config["DATABASE"])
+    ids = {"insp": create_user(con, username="insp1", name="ผู้ตรวจ", password="password123", role="inspector", unit="ผลิต 1"),
+           "sv": create_user(con, username="sv1", name="หัวหน้า", password="password123", role="supervisor", unit="ผลิต 1"),
+           "store": create_user(con, username="store1", name="สโตร์", password="password123", role="storekeeper")}
+    con.close()
+    return ids
+
+
+def test_run_twice_same_day_no_duplicates(app, db):
+    make_cabinet(app)
+    _users(app)
+    first = reminders.run(db, date(2026, 11, 3))
+    assert first == 2                                   # ผู้ตรวจ + หัวหน้า ของหน่วยงาน
+    assert reminders.run(db, date(2026, 11, 3)) == 0
+    assert reminders.run(db, date(2026, 11, 4)) == 0     # ยังอยู่ในช่วงตรวจ ใช้ dedupe รายงวด
+
+
+def test_overdue_after_due_day_includes_storekeeper(app, db):
+    make_cabinet(app)
+    ids = _users(app)
+    reminders.run(db, date(2026, 11, 3))
+    n = reminders.run(db, date(2026, 11, 10))
+    assert n == 3
+    assert reminders.run(db, date(2026, 11, 11)) == 0
+
+
+def test_inactive_or_inspected_cabinet_not_reminded(app, db):
+    cid = make_cabinet(app)
+    _users(app)
+    db.execute("UPDATE cabinets SET active=0 WHERE id=?", (cid,))
+    assert reminders.run(db, date(2026, 11, 10)) == 0
+    db.execute("UPDATE cabinets SET active=1 WHERE id=?", (cid,))
+    counts, conds = full_counts(app, cid)
+    inspections.submit(db, cid, None, counts, conds, [], "", today=date(2026, 11, 10))
+    assert reminders.run(db, date(2026, 11, 10)) == 0
+
+
+def test_pickup_eve_reminder_once(app, db):
+    cid = make_cabinet(app)
+    ids = _users(app)
+    counts, conds = full_counts(app, cid, {"ผ้าถู": 1})
+    iid, _ = inspections.submit(db, cid, ids["insp"], counts, conds, [], "")
+    rid = requisitions.ensure_for_inspection(db, iid, None)
+    requisitions.set_pickup(db, rid, "2026-11-25T09:30", None)
+    before = notify.unread_count(db, ids["store"])
+    assert reminders.run(db, date(2026, 11, 24)) == 4                 # นัดรับพรุ่งนี้: ผู้ตรวจ+หัวหน้า+สโตร์ และ SV ยังไม่ยืนยันเกิน 1 วัน
+    assert notify.unread_count(db, ids["store"]) == before + 1
+    assert reminders.run(db, date(2026, 11, 24)) == 0
+
+
+def test_notifications_page_own_only_and_mark_read(app, db):
+    ids = _users(app)
+    notify.push(db, [ids["sv"]], "เรื่องของหัวหน้า", "/inspections", "k1")
+    c = login(app, "viewer")
+    assert "เรื่องของหัวหน้า" not in c.get("/notifications").get_data(as_text=True)
+    sv = app.test_client()
+    with sv.session_transaction() as s:
+        s["uid"] = ids["sv"]
+    html = sv.get("/").get_data(as_text=True)
+    assert 'class="badge"' in html and "เรื่องของหัวหน้า" in sv.get("/notifications").get_data(as_text=True)
+    sv.post("/notifications/read", data={"_csrf": csrf(sv)})
+    assert notify.unread_count(db, ids["sv"]) == 0
+
+
+def test_notification_link_is_internal_only(app, db):
+    ids = _users(app)
+    db.execute("INSERT INTO notifications(user_id, title, link, dedupe_key) VALUES(?,?,?,?)", (ids["sv"], "x", "//evil.com", "k-evil"))
+    nid = db.execute("SELECT id FROM notifications WHERE dedupe_key='k-evil'").fetchone()[0]
+    sv = app.test_client()
+    with sv.session_transaction() as s:
+        s["uid"] = ids["sv"]
+    assert sv.get(f"/notifications/{nid}/go").headers["Location"] == "/notifications"

@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% block title %}แดชบอร์ดตู้ฉุกเฉิน{% endblock %}
+{% block body %}
+<h1>แดชบอร์ดรวม — สถานะคงเหลือทุกตู้</h1>
+<p class="muted">ตัวเลข = นับได้ (สมบูรณ์) / มาตรฐาน · ข้อความสถานะกำกับทุกช่อง (ไม่พึ่งสีอย่างเดียว)</p>
+<form method="get" action="/cabinets" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+  <label>งวด <input type="month" name="period" value="{{ m.period }}"></label>
+  <label>โรงงาน <select name="plant"><option value="">ทุกโรงงาน</option>{% for p in plants %}<option value="{{ p }}"{{ ' selected' if p == plant }}>{{ p }}</option>{% endfor %}</select></label>
+  <button type="submit">แสดง</button> <a href="/cabinets/export.xlsx?period={{ m.period }}&plant={{ plant|urlencode }}">ส่งออก Excel</a>
+</form>
+<div class="kpis">
+  <div class="kpi"><span class="kpi-n">{{ k.total }}</span><span class="kpi-l">ตู้ทั้งหมด (งวดปัจจุบัน {{ k.inspected }} ตรวจแล้ว)</span></div>
+  <div class="kpi kpi-warn"><span class="kpi-n">{{ k.short }}</span><span class="kpi-l">ตู้ที่ขาดของ</span></div>
+  <div class="kpi kpi-danger"><span class="kpi-n">{{ k.overdue }}</span><span class="kpi-l">เกินกำหนดยังไม่ส่ง</span></div>
+  <div class="kpi"><span class="kpi-n">{{ k.await_confirm }}</span><span class="kpi-l">รอ SV ยืนยัน · ใบขอเบิกค้าง {{ k.open_req }}</span></div>
+</div>
+<div class="card table-wrap"><table><tr><th>ตู้</th>{% for i in m['items'] %}<th>{{ i.name }}</th>{% endfor %}<th>ตรวจล่าสุด</th><th>สถานะ</th></tr>
+{% for r in m.rows %}<tr><td><strong>{{ r.cab['code'] }}</strong><br><small class="muted">{{ r.cab['plant'] }}</small></td>
+{% for i in m['items'] %}{% set c = r.cells.get(i.id) %}<td>{% if c %}{{ c.counted }}/{{ c.required }}<br><span class="st st-{{ {'ok': 'ok', 'short': 'bad', 'damaged': 'warn'}[c.state] }}">{{ {'ok': 'ครบ', 'short': 'ขาด', 'damaged': 'ชำรุด'}[c.state] }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
+<td>{{ r.inspection['submitted_at']|th_date if r.inspection else '' }}</td><td><span class="st st-{{ r.level }}">{{ r.status }}</span>{% if r.confirmed %}<br><small>SV ยืนยันแล้ว</small>{% elif r.inspection %}<br><small>รอ SV ยืนยัน</small>{% endif %}</td></tr>
+{% else %}<tr><td colspan="{{ m['items']|length + 3 }}" class="muted">ยังไม่มีตู้ในระบบ — ผู้ดูแลเพิ่มที่ ผู้ดูแลระบบ &gt; ตู้ฉุกเฉิน</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -17,5 +17,7 @@
 <div class="table-wrap"><table><tr><th>วันเวลา</th><th>รายการ</th><th>จำนวน</th></tr>
 {% for m in s.recent_movements %}<tr><td>{{ m['created_at']|th_datetime }}</td><td>{{ m['name_th'] }}</td><td>{{ '%+d'|format(m['qty']) }} {{ m['unit'] }}</td></tr>
 {% else %}<tr><td colspan="3" class="muted">ยังไม่มีการเคลื่อนไหว</td></tr>{% endfor %}</table></div></div>
-<div class="card"><h2>ตู้ฉุกเฉิน</h2><p class="muted">แดชบอร์ดสถานะตู้ทุกตู้ การตรวจตู้ และใบขอเบิก จะเปิดใช้ในเฟส 2 (ตอนนี้ยังไม่มีข้อมูลตู้)</p></div>
+<div class="card"><h2>ตู้ฉุกเฉิน (งวดปัจจุบัน)</h2>
+{% if k.total %}<p>ตู้ทั้งหมด <strong>{{ k.total }}</strong> · ตรวจแล้ว <strong>{{ k.inspected }}</strong> · ขาดของ <strong>{{ k.short }}</strong> · เกินกำหนด <strong>{{ k.overdue }}</strong> · รอ SV ยืนยัน <strong>{{ k.await_confirm }}</strong> · ใบขอเบิกค้าง <strong>{{ k.open_req }}</strong></p>
+<p><a href="/cabinets">ดูแดชบอร์ดตู้ทั้งหมด</a></p>{% else %}<p class="muted">ยังไม่มีตู้ในระบบ — ผู้ดูแลเพิ่มที่ ผู้ดูแลระบบ &gt; ตู้ฉุกเฉิน</p>{% endif %}</div>
 {% endblock %}

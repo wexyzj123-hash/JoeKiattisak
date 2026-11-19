@@ -43,7 +43,7 @@ def create_app(test_config: dict | None = None) -> Flask:
                                  shield_logo=lambda *a, **k: Markup(brand.shield_logo(*a, **k)), BRAND_FOOTER=brand.FOOTER)
     from .security import load_user
     app.before_request(load_user)
-    from .views import auth, cabinets as cabinets_views, home, inspections as inspections_views, items as items_views, requisitions as requisitions_views, rfq as rfq_views, static_files, store, users
+    from .views import auth, cabdash as cabdash_views, cabinets as cabinets_views, home, inspections as inspections_views, items as items_views, notifications as notifications_views, requisitions as requisitions_views, rfq as rfq_views, static_files, store, users
     app.register_blueprint(static_files.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(users.bp)
@@ -53,7 +53,9 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(home.bp)
     app.register_blueprint(cabinets_views.bp)
     app.register_blueprint(inspections_views.bp)
+    app.register_blueprint(cabdash_views.bp)
     app.register_blueprint(requisitions_views.bp)
+    app.register_blueprint(notifications_views.bp)
     from . import fmt
     app.jinja_env.filters.update(th_date=fmt.th_date, th_datetime=fmt.th_datetime, qty=fmt.qty, st_class=fmt.st_class)
 
@@ -64,7 +66,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         from .perms import ROLES, ROLE_TH
         if g.get("user") is None:
             return {}
-        return {"nav": nav_items(ROLES.get(g.user["role"], frozenset()), request.path), "role_name": ROLE_TH.get(g.user["role"], g.user["role"])}
+        from . import notify
+        from .db import get_db
+        return {"nav": nav_items(ROLES.get(g.user["role"], frozenset()), request.path), "role_name": ROLE_TH.get(g.user["role"], g.user["role"]),
+                "unread_count": notify.unread_count(get_db(), g.user["id"])}
     from shared.prefix import install_prefix
     install_prefix(app, app.config.get("URL_PREFIX"))
     return app
