@@ -1,0 +1,8 @@
+{% extends "layout.html" %}
+{% block title %}ใบขอเบิก{% endblock %}
+{% block body %}
+<h1>ใบขอเบิก</h1>
+<div class="card table-wrap"><table><tr><th>เลขที่</th><th>ตู้</th><th>สถานะ</th><th>นัดรับ</th><th>รายการ</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r['number'] }}</td><td>{{ r['code'] }}</td><td><span class="st st-{{ {'open': 'warn', 'issued': 'ok', 'confirmed': 'ok', 'cancelled': 'gray'}[r['status']] }}">{{ status_th[r['status']] }}</span></td><td>{{ r['pickup_at']|th_datetime if r['pickup_at'] else '' }}</td><td>{{ r['n_lines'] }}</td><td><a href="/requisitions/{{ r['id'] }}">เปิด</a></td></tr>
+{% else %}<tr><td colspan="6" class="muted">ยังไม่มีใบขอเบิก</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,95 @@
+"""envstore/inspections.py — ตรวจตู้รายเดือน: ส่งผล (ส่งใหม่ได้จนกว่า SV ยืนยัน), SV ยืนยัน = ล็อกผล"""
+from __future__ import annotations
+
+from datetime import date
+
+from . import cabinets, notify
+from .ledger import MAX_QTY, ascii_int, txn
+
+CHECKS = (("sign", "ป้ายบ่งชี้ชัดเจน"), ("phone", "เบอร์โทรฉุกเฉินติดอยู่"), ("docs", "กล่องเอกสารครบ"),
+          ("body", "ตัวตู้/ประตูปกติ"), ("wheel", "ล้อตู้ล็อกอยู่ / ตู้เคลื่อนที่ได้"), ("area", "พื้นที่รอบตู้โล่ง"))
+CONDITIONS = {"ok": "ปกติ", "damaged": "ชำรุด", "missing": "ไม่มีในตู้"}
+
+
+def submit(db, cabinet_id: int, user_id, counts: dict, conditions: dict, checks, note: str, today: date | None = None):
+    today = today or date.today()
+    cab = db.execute("SELECT * FROM cabinets WHERE id=? AND active=1", (cabinet_id,)).fetchone()
+    if cab is None:
+        return 0, ["ไม่พบตู้นี้หรือตู้ถูกปิดใช้งาน"]
+    std = cabinets.standard(db, cabinet_id)
+    if not std:
+        return 0, ["ตู้นี้ยังไม่มีรายการมาตรฐาน — แจ้งผู้ดูแลระบบ"]
+    errors, lines = [], []
+    for s in std:
+        n = ascii_int(counts.get(s["item_id"], ""))
+        if n is None or n > MAX_QTY:
+            errors.append(f"{s['name_th']}: กรอกจำนวนเป็นจำนวนเต็มตั้งแต่ 0 ถึง {MAX_QTY:,}")
+            continue
+        cond = ""
+        if not s["consumable"]:
+            cond = conditions.get(s["item_id"], "")
+            if cond not in CONDITIONS:
+                errors.append(f"{s['name_th']}: ต้องระบุสภาพ (ปกติ/ชำรุด/ไม่มีในตู้)")
+                continue
+        lines.append((s["item_id"], s["required_qty"], n, cond))
+    valid = {k for k, _ in CHECKS}
+    ch = [c for c in (checks or []) if c in valid]
+    note = (note or "").strip()
+    if len(note) > 500:
+        errors.append("หมายเหตุยาวเกิน 500 ตัวอักษร")
+    if errors:
+        return 0, errors
+    period = cabinets.period_of(today)
+    with txn(db):
+        if db.execute("SELECT 1 FROM inspections WHERE cabinet_id=? AND period=? AND status='confirmed'", (cabinet_id, period)).fetchone():
+            return 0, ["งวดนี้หัวหน้า (SV) ยืนยันผลตรวจแล้ว — ส่งใหม่ไม่ได้ ติดต่อส่วนกลางหากต้องแก้ไข"]
+        db.execute("UPDATE inspections SET status='superseded' WHERE cabinet_id=? AND period=? AND status='submitted'", (cabinet_id, period))
+        iid = db.execute("INSERT INTO inspections(cabinet_id, period, inspector_id, checks, note) VALUES(?,?,?,?,?)",
+                         (cabinet_id, period, user_id, ",".join(ch), note)).lastrowid
+        for item_id, req, n, cond in lines:
+            db.execute("INSERT INTO inspection_lines(inspection_id, item_id, required_qty, counted_qty, condition) VALUES(?,?,?,?,?)", (iid, item_id, req, n, cond))
+        notify.push(db, notify.unit_users(db, cab["unit"], "supervisor"), f"ผลตรวจตู้ {cab['code']} รอยืนยัน", f"/inspections/{iid}", f"insp-submitted-{iid}")
+    return iid, []
+
+
+def lines(db, inspection_id):
+    return db.execute("SELECT l.*, i.name_th, i.unit, i.consumable FROM inspection_lines l JOIN items i ON i.id=l.item_id WHERE l.inspection_id=? ORDER BY i.sort, i.id", (inspection_id,)).fetchall()
+
+
+def shortages(db, inspection_id) -> list[dict]:
+    out = []
+    for l in lines(db, inspection_id):
+        if l["counted_qty"] < l["required_qty"]:
+            out.append({"item_id": l["item_id"], "name_th": l["name_th"], "unit": l["unit"], "qty": l["required_qty"] - l["counted_qty"],
+                        "reason": "ชำรุด/ไม่มี" if l["condition"] in ("damaged", "missing") else "ขาด"})
+    return out
+
+
+def get(db, inspection_id):
+    return db.execute("SELECT s.*, c.code, c.name_th AS cab_name, c.unit AS cab_unit, c.plant, u.name AS inspector FROM inspections s "
+                      "JOIN cabinets c ON c.id=s.cabinet_id LEFT JOIN users u ON u.id=s.inspector_id WHERE s.id=?", (inspection_id,)).fetchone()
+
+
+def can_confirm(user, cab_unit: str) -> bool:
+    if user is None:
+        return False
+    if user["role"] == "admin":
+        return True
+    return user["role"] == "supervisor" and bool((user["unit"] or "").strip()) and user["unit"].strip() == (cab_unit or "").strip()
+
+
+def confirm(db, inspection_id: int, user) -> list[str]:
+    from . import requisitions
+    with txn(db):
+        s = get(db, inspection_id)
+        if s is None:
+            return ["ไม่พบผลตรวจ"]
+        if not can_confirm(user, s["cab_unit"]):
+            return ["คุณไม่มีสิทธิ์ยืนยันผลตรวจของตู้นี้ (ต้องเป็นหัวหน้าของหน่วยงานเดียวกับตู้)"]
+        if s["status"] != "submitted":
+            return ["ผลตรวจนี้ยืนยันแล้วหรือถูกแทนที่ด้วยฉบับใหม่"]
+        db.execute("UPDATE inspections SET status='confirmed', confirmed_by=?, confirmed_at=datetime('now','localtime') WHERE id=?", (user["id"], inspection_id))
+        rid = requisitions.ensure_for_inspection(db, inspection_id, user["id"])
+        if rid:
+            notify.push(db, notify.roles(db, "storekeeper"), f"ใบขอเบิกใหม่จากตู้ {s['code']}", f"/requisitions/{rid}", f"req-new-{rid}")
+    return []

@@ -43,7 +43,7 @@ def create_app(test_config: dict | None = None) -> Flask:
                                  shield_logo=lambda *a, **k: Markup(brand.shield_logo(*a, **k)), BRAND_FOOTER=brand.FOOTER)
     from .security import load_user
     app.before_request(load_user)
-    from .views import auth, cabinets as cabinets_views, home, items as items_views, rfq as rfq_views, static_files, store, users
+    from .views import auth, cabinets as cabinets_views, home, inspections as inspections_views, items as items_views, requisitions as requisitions_views, rfq as rfq_views, static_files, store, users
     app.register_blueprint(static_files.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(users.bp)
@@ -52,6 +52,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(rfq_views.bp)
     app.register_blueprint(home.bp)
     app.register_blueprint(cabinets_views.bp)
+    app.register_blueprint(inspections_views.bp)
+    app.register_blueprint(requisitions_views.bp)
     from . import fmt
     app.jinja_env.filters.update(th_date=fmt.th_date, th_datetime=fmt.th_datetime, qty=fmt.qty, st_class=fmt.st_class)
 

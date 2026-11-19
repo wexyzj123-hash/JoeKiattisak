@@ -2,10 +2,10 @@ from envstore.accounts import create_user
 from envstore.db import connect
 
 
-def login(app, role="admin", username=None):
+def login(app, role="admin", username=None, unit=""):
     con = connect(app.config["DATABASE"])
     try:
-        uid = create_user(con, username=username or f"{role}-{con.execute('SELECT COUNT(*)+1 FROM users').fetchone()[0]}", name="ทดสอบ", password="password123", role=role)
+        uid = create_user(con, username=username or f"{role}-{con.execute('SELECT COUNT(*)+1 FROM users').fetchone()[0]}", name="ทดสอบ", password="password123", role=role, unit=unit)
     finally:
         con.close()
     c = app.test_client()
@@ -41,3 +41,39 @@ def stock(app, levels=None):
     finally:
         con.close()
     return ids
+
+
+def make_cabinet(app, code="1-C2", unit="ผลิต 1"):
+    from envstore import cabinets
+    con = connect(app.config["DATABASE"])
+    try:
+        cid, errs = cabinets.create(con, code, "ตู้ทดสอบ", "โรงงาน 1", unit)
+        assert not errs
+    finally:
+        con.close()
+    return cid
+
+
+def token(app, code="1-C2"):
+    from datetime import date
+    from envstore import cabinets
+    return cabinets.qr_token(app.config["SECRET_KEY"], code, cabinets.period_of(date.today()))
+
+
+def full_counts(app, cid, overrides=None):
+    """นับครบตามมาตรฐานทุกรายการ (ชื่อขึ้นต้น → จำนวน ใช้ทับค่าบางรายการ) คืน (counts, conditions)"""
+    from envstore import cabinets
+    con = connect(app.config["DATABASE"])
+    try:
+        std = cabinets.standard(con, cid)
+    finally:
+        con.close()
+    counts, conds = {}, {}
+    for s in std:
+        counts[s["item_id"]] = str(s["required_qty"])
+        for k, v in (overrides or {}).items():
+            if s["name_th"].startswith(k):
+                counts[s["item_id"]] = str(v)
+        if not s["consumable"]:
+            conds[s["item_id"]] = "ok"
+    return counts, conds
