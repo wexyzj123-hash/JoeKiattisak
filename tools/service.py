@@ -1,4 +1,4 @@
-"""ควบคุม Hub และ Safety เป็นโปรเซสเบื้องหลัง (ไม่มีหน้าต่างค้างบนแถบงาน) — ใช้โดย start.bat / stop.bat / RestartPortal.bat
+"""ควบคุม Hub, Safety และ Environment Store เป็นโปรเซสเบื้องหลัง (ไม่มีหน้าต่างค้างบนแถบงาน) — ใช้โดย start.bat / stop.bat / RestartPortal.bat
   service.py start [--open]   เปิดทั้งสองโปรแกรมเบื้องหลัง (ถ้าเปิดอยู่แล้วข้าม) แล้วรอจนพอร์ตพร้อม; --open เปิดเบราว์เซอร์ที่หน้า Hub
   service.py stop             ปิดเฉพาะโปรเซสที่ระบบนี้เปิดไว้ (จาก pid ไฟล์) ไม่แตะโปรแกรมอื่นบนเครื่อง เช่น E-Checksheet/UTCMMS
   service.py restart [--open] ปิดแล้วเปิดใหม่ + อัปเดตไลบรารีถ้า requirements.txt เปลี่ยน (ไม่ต้องรัน install.bat ซ้ำ)
@@ -27,7 +27,9 @@ def services(root: str = ROOT, python: str | None = None) -> list[dict]:
     return [{"name": "Hub", "port": ports["HUB_PORT"], "cmd": [py, os.path.join(root, "hub", "run.py")],
              "log": os.path.join(root, "hub", "data", "hub.log"), "pid": os.path.join(root, "hub", "data", "hub.pid")},
             {"name": "Safety", "port": ports["SAFETY_PORT"], "cmd": [py, os.path.join(root, "safety", "run.py")],
-             "log": os.path.join(root, "safety", "data", "safety.log"), "pid": os.path.join(root, "safety", "data", "safety.pid")}]
+             "log": os.path.join(root, "safety", "data", "safety.log"), "pid": os.path.join(root, "safety", "data", "safety.pid")},
+            {"name": "Environment Store", "port": ports["ENV_PORT"], "cmd": [py, os.path.join(root, "envstore", "run.py")],
+             "log": os.path.join(root, "envstore", "data", "envstore.log"), "pid": os.path.join(root, "envstore", "data", "envstore.pid")}]
 
 
 def listening(port: int, host: str = "127.0.0.1") -> bool:

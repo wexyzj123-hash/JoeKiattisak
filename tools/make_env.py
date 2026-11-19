@@ -1,5 +1,5 @@
 """สร้างไฟล์ .env พร้อมความลับแบบสุ่ม (ไม่ทับไฟล์เดิม) — ใช้โดย install.bat
-ใช้: python tools/make_env.py [ที่อยู่เซิร์ฟเวอร์ เช่น localhost หรือ 192.168.1.10] [พอร์ต Hub (5000)] [พอร์ต Safety (5200)] [URL UT CMMS] [URL E-Checksheet]"""
+ใช้: python tools/make_env.py [ที่อยู่เซิร์ฟเวอร์ เช่น localhost หรือ 192.168.1.10] [พอร์ต Hub (5000)] [พอร์ต Safety (5200)] [URL UT CMMS] [URL E-Checksheet] [พอร์ต Environment Store (5300)]"""
 import os
 import secrets
 import sys
@@ -14,8 +14,11 @@ HUB_SECRET_KEY={hub}
 SAFETY_SECRET_KEY={safety}
 HUB_PORT={hub_port}
 SAFETY_PORT={safety_port}
+ENV_PORT={env_port}
+ENV_SECRET_KEY={envkey}
 HUB_URL=http://{host}:{hub_port}
 SAFETY_URL=http://{host}:{safety_port}
+ENVSTORE_URL=http://{host}:{env_port}/
 SAFETY_TIMEZONE=Asia/Bangkok
 
 # ปุ่มบน Hub เปิดระบบเดิมโดยตรง (ไม่มี SSO) — เว้นว่างได้ แก้/เพิ่มภายหลังที่ Hub > ทะเบียนระบบ
@@ -46,11 +49,12 @@ def main() -> int:
     try:
         hub_port = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else 5000
         safety_port = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].strip() else 5200
+        env_port = int(sys.argv[6]) if len(sys.argv) > 6 and sys.argv[6].strip() else 5300
     except ValueError:
         print("พอร์ตต้องเป็นตัวเลข")
         return 2
-    if not (1024 <= hub_port <= 65535 and 1024 <= safety_port <= 65535) or hub_port == safety_port:
-        print("พอร์ตต้องอยู่ระหว่าง 1024-65535 และ Hub กับ Safety ต้องไม่ซ้ำกัน")
+    if not all(1024 <= p <= 65535 for p in (hub_port, safety_port, env_port)) or len({hub_port, safety_port, env_port}) != 3:
+        print("พอร์ตต้องอยู่ระหว่าง 1024-65535 และ Hub / Safety / Environment Store ต้องไม่ซ้ำกัน")
         return 2
     links = []
     for i in (4, 5):
@@ -61,12 +65,12 @@ def main() -> int:
         links.append(raw)
     with open(PATH, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(TEMPLATE.format(sso=secrets.token_hex(32), svc=secrets.token_hex(24), hub=secrets.token_hex(32),
-                                 safety=secrets.token_hex(32), host=host, hub_port=hub_port, safety_port=safety_port, utcmms=links[0], echeck=links[1]))
+                                 safety=secrets.token_hex(32), host=host, hub_port=hub_port, safety_port=safety_port, env_port=env_port, envkey=secrets.token_hex(32), utcmms=links[0], echeck=links[1]))
     try:
         os.chmod(PATH, 0o600)
     except OSError:
         pass
-    print(f"สร้าง .env แล้ว (ที่อยู่ {host} พอร์ต Hub {hub_port} / Safety {safety_port})")
+    print(f"สร้าง .env แล้ว (ที่อยู่ {host} พอร์ต Hub {hub_port} / Safety {safety_port} / Environment Store {env_port})")
     return 0
 
 

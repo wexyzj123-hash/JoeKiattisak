@@ -31,12 +31,12 @@ def test_suggest_skips_busy_and_avoided_ports():
 
 
 def test_read_ports_defaults_and_env_file(tmp_path):
-    assert ports.read_ports(str(tmp_path / "none.env")) == {"HUB_PORT": 5000, "SAFETY_PORT": 5200}
+    assert ports.read_ports(str(tmp_path / "none.env")) == {"HUB_PORT": 5000, "SAFETY_PORT": 5200, "ENV_PORT": 5300}
     f = tmp_path / ".env"
     f.write_text("HUB_PORT=5001\n# SAFETY_PORT=1\nSAFETY_PORT = 5201\nHUB_URL=x\n", encoding="utf-8")
-    assert ports.read_ports(str(f)) == {"HUB_PORT": 5001, "SAFETY_PORT": 5201}
+    assert ports.read_ports(str(f)) == {"HUB_PORT": 5001, "SAFETY_PORT": 5201, "ENV_PORT": 5300}
     f.write_text("HUB_PORT=abc\n", encoding="utf-8")
-    assert ports.read_ports(str(f)) == {"HUB_PORT": 5000, "SAFETY_PORT": 5200}
+    assert ports.read_ports(str(f)) == {"HUB_PORT": 5000, "SAFETY_PORT": 5200, "ENV_PORT": 5300}
 
 
 def make_env(tmp_path, *args):
@@ -106,7 +106,7 @@ def test_apply_timezone_works_without_time_tzset_like_windows(monkeypatch):
 def test_no_posix_only_calls_in_app_code():
     import re
     bad = re.compile(r"\b(os\.fork|os\.getuid|os\.geteuid|fcntl|termios|signal\.SIGKILL|os\.O_NOFOLLOW)\b")
-    for base in ("hub", "safety", "shared", "tools"):
+    for base in ("hub", "safety", "envstore", "shared", "tools"):
         for dirpath, _, names in os.walk(os.path.join(ROOT, base)):
             for n in names:
                 if n.endswith(".py"):
@@ -124,3 +124,22 @@ def test_firewall_script_reads_ports_and_install_calls_or_hints_it():
     ins = open(os.path.join(d, "install.bat"), encoding="utf-8").read()
     assert "localport=%HUB_PORT%,%SAFETY_PORT%" in fw and "ports.py show" in fw and "net session" in fw
     assert 'firewall.bat" quiet' in ins and ":fw_hint" in ins and ":fw_done" in ins
+
+
+def test_make_env_writes_env_port_secret_and_envstore_url(tmp_path):
+    r, env = make_env(tmp_path, "192.168.1.10", "5001", "5201", "", "", "5301")
+    assert r.returncode == 0, r.stdout + r.stderr
+    text = env.read_text(encoding="utf-8")
+    vals = dict(l.split("=", 1) for l in text.splitlines() if "=" in l and not l.startswith("#"))
+    assert vals["ENV_PORT"] == "5301" and vals["ENVSTORE_URL"] == "http://192.168.1.10:5301/" and len(vals["ENV_SECRET_KEY"]) >= 32
+    assert vals["ENV_SECRET_KEY"] not in (vals["SAFETY_SECRET_KEY"], vals["HUB_SECRET_KEY"])
+
+
+def test_make_env_rejects_duplicate_env_port(tmp_path):
+    r, env = make_env(tmp_path, "localhost", "5001", "5201", "", "", "5001")
+    assert r.returncode == 2 and not env.exists()
+
+
+def test_ports_show_prints_three_ports():
+    r = run(os.path.join(ROOT, "tools", "ports.py"), "show")
+    assert len(r.stdout.split()) == 3

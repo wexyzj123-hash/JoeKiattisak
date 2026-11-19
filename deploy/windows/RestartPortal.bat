@@ -22,7 +22,7 @@ exit /b 0
 
 :fail
 echo.
-echo [X] เปิดใหม่ไม่สำเร็จ - ดูข้อความด้านบน และไฟล์ hub\data\hub.log / safety\data\safety.log
+echo [X] เปิดใหม่ไม่สำเร็จ - ดูข้อความด้านบน และไฟล์ hub\data\hub.log / safety\data\safety.log / envstore\data\envstore.log
 pause
 exit /b 1
 

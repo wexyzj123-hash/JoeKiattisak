@@ -15,7 +15,8 @@ load_env(os.path.join(ROOT, ".env"))
 def main(dest: str) -> int:
     os.makedirs(dest, exist_ok=True)
     jobs = {"hub.db": os.environ.get("HUB_DATABASE", os.path.join(ROOT, "hub", "data", "hub.db")),
-            "safety.db": os.environ.get("SAFETY_DATABASE", os.path.join(ROOT, "safety", "data", "safety.db"))}
+            "safety.db": os.environ.get("SAFETY_DATABASE", os.path.join(ROOT, "safety", "data", "safety.db")),
+            "envstore.db": os.environ.get("ENV_DATABASE", os.path.join(ROOT, "envstore", "data", "envstore.db"))}
     for name, path in jobs.items():
         if not os.path.exists(path):
             print("ข้าม (ยังไม่มีไฟล์):", path)

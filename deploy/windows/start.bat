@@ -19,7 +19,7 @@ exit /b %errorlevel%
 
 :fail
 echo.
-echo เปิดไม่สำเร็จ - ดูข้อความด้านบน และไฟล์ hub\data\hub.log / safety\data\safety.log
+echo เปิดไม่สำเร็จ - ดูข้อความด้านบน และไฟล์ hub\data\hub.log / safety\data\safety.log / envstore\data\envstore.log
 pause
 exit /b 1
 

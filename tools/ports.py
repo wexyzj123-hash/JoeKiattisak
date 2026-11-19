@@ -1,13 +1,13 @@
 """ตัวช่วยเรื่องพอร์ตสำหรับ .bat (ทำเป็น Python เพื่อให้ทดสอบได้ — batch ล้วนเปราะ)
   ports.py suggest <พอร์ตเริ่มต้น> [พอร์ตที่ต้องเลี่ยง]   พิมพ์พอร์ตแรกที่ว่าง (ตั้งแต่พอร์ตเริ่มต้นขึ้นไป)
-  ports.py show                                        พิมพ์ "<HUB_PORT> <SAFETY_PORT>" จาก .env (ไม่มี = 5000 5200)
+  ports.py show                                        พิมพ์ "<HUB_PORT> <SAFETY_PORT> <ENV_PORT>" จาก .env (ไม่มี = 5000 5200 5300)
   ports.py inuse                                       พิมพ์พอร์ตของระบบนี้ที่มีโปรแกรมอื่นใช้อยู่ (exit 1 ถ้ามี)"""
 import os
 import socket
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULTS = {"HUB_PORT": 5000, "SAFETY_PORT": 5200}
+DEFAULTS = {"HUB_PORT": 5000, "SAFETY_PORT": 5200, "ENV_PORT": 5300}
 LOW, HIGH = 1024, 65535
 
 
@@ -51,7 +51,7 @@ def main(argv: list[str]) -> int:
         return 0
     if cmd == "show":
         p = read_ports()
-        print(p["HUB_PORT"], p["SAFETY_PORT"])
+        print(p["HUB_PORT"], p["SAFETY_PORT"], p["ENV_PORT"])
         return 0
     if cmd == "inuse":
         p = read_ports()

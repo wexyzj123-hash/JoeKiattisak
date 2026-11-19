@@ -7,7 +7,7 @@ from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "AIAT-Safety-Hub"
-INCLUDE_DIRS = ("hub", "safety", "shared", "docs")
+INCLUDE_DIRS = ("hub", "safety", "envstore", "shared", "docs")
 INCLUDE_TOOLS = ("make_env.py", "selfcheck.py", "backup.py", "ports.py", "service.py")
 INCLUDE_FILES = ("requirements.txt", ".env.example", "README.md")
 SKIP_DIRS = {"__pycache__", "data", "superpowers", ".pytest_cache"}
@@ -43,6 +43,7 @@ def main() -> str:
             z.writestr(f"{NAME}/{n}", data)
         z.writestr(f"{NAME}/hub/data/.keep", b"")
         z.writestr(f"{NAME}/safety/data/.keep", b"")
+        z.writestr(f"{NAME}/envstore/data/.keep", b"")
     return out
 
 

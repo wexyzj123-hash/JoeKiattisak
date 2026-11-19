@@ -53,7 +53,7 @@ def ensure_schema(con) -> None:
 
 
 LINK_MODES = ("sso", "link", "direct")
-LINK_SEEDS = (("UTCMMS_URL", "utcmms", "UT CMMS", 20), ("ECHECK_URL", "echeck", "E-Checksheet", 30))
+LINK_SEEDS = (("UTCMMS_URL", "utcmms", "UT CMMS", 20), ("ECHECK_URL", "echeck", "E-Checksheet", 30), ("ENVSTORE_URL", "envstore", "Environment Store", 40))
 
 
 def _alive(port: int) -> bool:
@@ -78,7 +78,7 @@ def seed_link_apps(con, env, hub_port: int | None = None, probe=_alive) -> None:
     auto = port != 5000 and probe(5000)
     for var, key, name, sort in LINK_SEEDS:
         url = (env.get(var) or "").strip()
-        if not url and auto:
+        if not url and auto and key in LEGACY_DEFAULTS:
             url = LEGACY_DEFAULTS[key]
         if url.lower().startswith(("http://", "https://")) and " " not in url:
             con.execute("INSERT OR IGNORE INTO app_registry(key,name_th,url,icon,sort,link_mode) VALUES(?,?,?,?,?,'link')", (key, name, url, "layers", sort))

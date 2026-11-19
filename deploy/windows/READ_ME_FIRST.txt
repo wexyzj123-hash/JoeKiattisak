@@ -33,3 +33,5 @@ AIAT Safety + Hub  —  ชุดติดตั้งสำหรับ Windows
   - แจ้งเตือน Telegram/LINE/Teams/อีเมล: ใส่ค่าใน .env (ดูตัวอย่างที่ถูกคอมเมนต์ไว้) แล้วดับเบิลคลิก RestartPortal.bat
   - ถ้าต้องการฟอนต์ Sarabun ใน PDF วาง Sarabun-Regular.ttf และ Sarabun-Bold.ttf ที่ shared\assets\fonts\
   - ใช้งานจริงควรวาง reverse proxy ที่มี https หน้าระบบ (ดู docs\DEPLOY.md)
+
+Environment Store (สโตร์/อุปกรณ์ฉุกเฉิน แผนกสิ่งแวดล้อม): เปิดอยู่ที่พอร์ต 5300 (ตั้งตอนติดตั้ง) กดปุ่มที่หน้า Hub — คู่มือ docs\manual\envstore-admin.md

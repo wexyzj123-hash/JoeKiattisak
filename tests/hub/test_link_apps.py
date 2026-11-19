@@ -109,3 +109,22 @@ def test_default_legacy_links_added_automatically_only_when_port_5000_is_alive(h
     assert con.execute("SELECT enabled FROM app_registry WHERE key='utcmms'").fetchone()[0] == 0     # แอดมินปิดแล้วไม่เปิดกลับ
     seed_link_apps(con, {"UTCMMS_URL": "http://10.0.0.9:8080/"}, hub_port=5001, probe=lambda p: True)
     assert con.execute("SELECT url FROM app_registry WHERE key='utcmms'").fetchone()[0] == "http://localhost:5000/"   # ไม่ทับของเดิม
+
+
+def test_seed_link_apps_adds_envstore_button_link_mode_link_from_env(hub_app):
+    con = connect(hub_app.config["DATABASE"])
+    seed_link_apps(con, {"ENVSTORE_URL": "http://10.0.0.9:5300/"})
+    row = con.execute("SELECT * FROM app_registry WHERE key='envstore'").fetchone()
+    assert row["name_th"] == "Environment Store" and row["url"] == "http://10.0.0.9:5300/" and row["link_mode"] == "link"
+    con.execute("UPDATE app_registry SET url='http://edited.test/' WHERE key='envstore'"); con.commit()
+    seed_link_apps(con, {"ENVSTORE_URL": "http://10.0.0.9:5300/"})
+    assert con.execute("SELECT url FROM app_registry WHERE key='envstore'").fetchone()[0] == "http://edited.test/"
+    con.close()
+
+
+def test_envstore_button_not_added_without_url_and_bad_url_rejected(hub_app):
+    con = connect(hub_app.config["DATABASE"])
+    seed_link_apps(con, {})
+    seed_link_apps(con, {"ENVSTORE_URL": "javascript:alert(1)"})
+    assert con.execute("SELECT 1 FROM app_registry WHERE key='envstore'").fetchone() is None
+    con.close()

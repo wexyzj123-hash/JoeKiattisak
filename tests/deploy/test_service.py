@@ -116,8 +116,8 @@ def test_windows_scripts_exist_use_service_and_ship_in_the_release():
 
 def test_services_read_ports_from_env_file(tmp_path):
     (tmp_path / ".env").write_text("HUB_PORT=5001\nSAFETY_PORT=5201\n")
-    h, s = service.services(str(tmp_path), "py")
-    assert (h["port"], s["port"]) == (5001, 5201) and h["cmd"][0] == "py" and h["pid"].endswith("hub.pid")
+    h, s, e = service.services(str(tmp_path), "py")
+    assert (h["port"], s["port"], e["port"]) == (5001, 5201, 5300) and h["cmd"][0] == "py" and h["pid"].endswith("hub.pid")
 
 
 def test_upgrade_from_old_install_without_marker_needs_no_internet_when_libraries_present(tmp_path, monkeypatch):
@@ -126,3 +126,12 @@ def test_upgrade_from_old_install_without_marker_needs_no_internet_when_librarie
     monkeypatch.setattr(service, "deps_importable", lambda py: True)
     monkeypatch.setattr(service.subprocess, "run", lambda cmd, **k: calls.append(cmd) or type("R", (), {"returncode": 0})())
     assert service.sync_deps(str(tmp_path), "py") and calls == [] and os.path.exists(service.deps_marker(str(tmp_path)))
+
+
+def test_services_lists_environment_store_with_own_log_and_pid(tmp_path):
+    (tmp_path / ".env").write_text("ENV_PORT=5399\n")
+    svcs = service.services(str(tmp_path), "py")
+    assert [s["name"] for s in svcs] == ["Hub", "Safety", "Environment Store"]
+    e = svcs[2]
+    assert e["port"] == 5399 and e["cmd"][1].endswith(os.path.join("envstore", "run.py"))
+    assert e["log"].endswith(os.path.join("envstore", "data", "envstore.log")) and e["pid"].endswith(os.path.join("envstore", "data", "envstore.pid"))

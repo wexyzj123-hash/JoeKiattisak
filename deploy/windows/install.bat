@@ -52,40 +52,45 @@ for /f %%p in ('".venv\Scripts\python.exe" tools\ports.py suggest 5200 %HUBP%') 
 set "SAFP="
 set /p SAFP=พอร์ตของ Safety [%SUG_S%]: 
 if "%SAFP%"=="" set "SAFP=%SUG_S%"
+for /f %%p in ('".venv\Scripts\python.exe" tools\ports.py suggest 5300 %HUBP% %SAFP%') do set "SUG_E=%%p"
+set "ENVP="
+set /p ENVP=พอร์ตของ Environment Store [%SUG_E%]: 
+if "%ENVP%"=="" set "ENVP=%SUG_E%"
 echo.
 echo ปุ่มบน Hub สำหรับเปิดระบบเดิม - ใส่ที่อยู่เต็ม เช่น http://192.168.133.129:5000/ หรือกด Enter เพื่อข้าม (เพิ่มทีหลังได้ที่ Hub ทะเบียนระบบ)
 set "UTU="
 set /p UTU=ที่อยู่ UT CMMS: 
 set "ECU="
 set /p ECU=ที่อยู่ E-Checksheet: 
-".venv\Scripts\python.exe" tools\make_env.py "%HOSTNAME_IN%" %HUBP% %SAFP% "%UTU%" "%ECU%" || goto :fail
+".venv\Scripts\python.exe" tools\make_env.py "%HOSTNAME_IN%" %HUBP% %SAFP% "%UTU%" "%ECU%" %ENVP% || goto :fail
 :env_done
 
 rem ---- 4) โฟลเดอร์ข้อมูลและสำรอง ----
 if not exist "hub\data" mkdir "hub\data"
 if not exist "safety\data" mkdir "safety\data"
+if not exist "envstore\data" mkdir "envstore\data"
 if not exist "backup" mkdir "backup"
 
-rem ---- 5) ตรวจว่าเปิดระบบได้ (โหลดแอปทั้งสองตัว) ----
+rem ---- 5) ตรวจว่าเปิดระบบได้ (โหลดแอปทั้งสามตัว) ----
 ".venv\Scripts\python.exe" tools\selfcheck.py || goto :fail
 
-for /f "tokens=1,2" %%a in ('".venv\Scripts\python.exe" tools\ports.py show') do (set "HUB_PORT=%%a" & set "SAFETY_PORT=%%b")
+for /f "tokens=1,2,3" %%a in ('".venv\Scripts\python.exe" tools\ports.py show') do (set "HUB_PORT=%%a" & set "SAFETY_PORT=%%b" & set "ENV_PORT=%%c")
 net session >nul 2>nul || goto :fw_hint
 call "%~dp0firewall.bat" quiet
 goto :fw_done
 :fw_hint
 echo.
-echo [!] เครื่องอื่นในวง LAN จะเปิดไม่ได้ถ้าไฟร์วอลล์ยังบล็อกพอร์ต %HUB_PORT% และ %SAFETY_PORT% - คลิกขวา firewall.bat แล้วเลือก Run as administrator (ทำครั้งเดียว)
+echo [!] เครื่องอื่นในวง LAN จะเปิดไม่ได้ถ้าไฟร์วอลล์ยังบล็อกพอร์ต %HUB_PORT% %SAFETY_PORT% %ENV_PORT% - คลิกขวา firewall.bat แล้วเลือก Run as administrator (ทำครั้งเดียว)
 :fw_done
 echo.
 echo ============================================================
-echo  ติดตั้งเสร็จแล้ว  (Hub พอร์ต %HUB_PORT% / Safety พอร์ต %SAFETY_PORT%)
+echo  ติดตั้งเสร็จแล้ว  (Hub พอร์ต %HUB_PORT% / Safety พอร์ต %SAFETY_PORT% / Environment Store พอร์ต %ENV_PORT%)
 echo   1) ดับเบิลคลิก start.bat เพื่อเปิดระบบ (ทำงานเบื้องหลัง ไม่มีหน้าต่างค้าง)
 echo   2) กดไทล์ Safety ที่หน้า Hub (ครั้งแรกจะพาไปหน้าสร้างผู้ดูแลระบบคนแรกของ Safety)
 echo   3) ทำตามรายการตรวจสอบใน docs\DEPLOY.md
 echo  ให้เปิดระบบอัตโนมัติเมื่อเปิดเครื่อง: คลิกขวา autostart.bat แล้วเลือก Run as administrator
 echo  อัปเดตเวอร์ชันภายหลัง: แตก Zip ใหม่ทับ แล้วดับเบิลคลิก RestartPortal.bat (ไม่ต้องรัน install.bat อีก)
-echo  เปลี่ยนพอร์ตภายหลัง: แก้ HUB_PORT / SAFETY_PORT / HUB_URL / SAFETY_URL ใน .env
+echo  เปลี่ยนพอร์ตภายหลัง: แก้ HUB_PORT / SAFETY_PORT / ENV_PORT / HUB_URL / SAFETY_URL / ENVSTORE_URL ใน .env
 echo ============================================================
 pause
 exit /b 0
