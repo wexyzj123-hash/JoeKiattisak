@@ -22,6 +22,12 @@ def parse_qty(raw, *, allow_zero: bool = False) -> int:
     return int(text)
 
 
+def ascii_int(raw, maxlen: int = 7):
+    """จำนวนเต็มไม่ติดลบจากตัวเลข 0-9 แบบ ASCII เท่านั้น (ไม่รับเลขไทย/ยกกำลัง/ยาวเกิน) — ไม่ถูกต้องคืน None"""
+    text = (str(raw) if raw is not None else "").strip()
+    return int(text) if text.isascii() and text.isdigit() and len(text) <= maxlen else None
+
+
 @contextmanager
 def txn(db):
     """ล็อกเขียนทันที (BEGIN IMMEDIATE) ถ้ายังไม่อยู่ใน transaction; ผิดพลาดแล้ว ROLLBACK ทั้งหมด"""

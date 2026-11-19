@@ -4,7 +4,7 @@
 <h1>{{ r['number'] }} <span class="st st-{{ {'draft': 'gray', 'sent': 'warn', 'received': 'ok', 'closed': 'gray', 'cancelled': 'gray'}[r['status']] }}">{{ status_th[r['status']] }}</span></h1>
 <p class="muted">สร้างโดย {{ r['creator'] or '' }} · {{ r['created_at']|th_datetime }}{% if r['supplier'] %} · ถึง: {{ r['supplier'] }}{% endif %}{% if r['note'] %} · {{ r['note'] }}{% endif %}</p>
 {% set editable = r['status'] == 'draft' %}{% set receiving = r['status'] == 'sent' %}
-<form method="post" action="/rfq/{{ r['id'] }}/{{ 'lines' if editable else 'receive' }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<form method="post" action="/rfq/{{ r['id'] }}/{{ 'lines' if editable else 'receive' }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if editable %}<button type="submit" hidden aria-hidden="true" tabindex="-1">บันทึก</button>{% endif %}
 <div class="card table-wrap"><table><tr><th>#</th><th>รายการ</th><th>ข้อกำหนด</th><th>ชนิด / ยี่ห้อที่ต้องการ</th><th>จำนวนที่ขอ</th><th>หน่วย</th><th>เหตุผล</th>{% if r['status'] != 'draft' %}<th>รับแล้ว</th>{% endif %}{% if receiving %}<th>รับครั้งนี้</th>{% endif %}{% if editable %}<th></th>{% endif %}</tr>
 {% for l in lines %}<tr>
   <td>{{ loop.index }}<input type="hidden" name="line_id" value="{{ l['id'] }}"></td><td>{{ l['name_th'] }}</td>

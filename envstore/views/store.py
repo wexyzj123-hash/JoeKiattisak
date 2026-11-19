@@ -40,7 +40,9 @@ def _move_form(kind: str):
     db = get_db()
     if request.method == "POST":
         try:
-            item_id = int(request.form.get("item_id", ""))
+            item_id = ledger.ascii_int(request.form.get("item_id", ""))
+            if item_id is None:
+                raise ValueError("ไม่พบรายการอุปกรณ์")
             it = db.execute("SELECT * FROM items WHERE id=? AND active=1", (item_id,)).fetchone()
             if it is None:
                 raise ValueError("ไม่พบรายการอุปกรณ์")

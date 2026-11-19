@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request
 
 from .. import items, ledger, reorder, rfq, rfq_export
+from ..ledger import ascii_int
 from ..db import get_db
 from ..security import permission_required
 
@@ -70,13 +71,13 @@ def _act(rfq_id, fn, ok_msg):
 @permission_required("rfq.manage")
 def save_lines(rfq_id):
     f = request.form
-    ids = [int(x) for x in f.getlist("line_id") if x.isdigit()]
+    ids = [i for i in (ascii_int(x) for x in f.getlist("line_id")) if i is not None]
     ups = [{"line_id": i, "brand_wanted": f.get(f"brand_{i}", ""), "spec": f.get(f"spec_{i}", ""), "qty": f.get(f"qty_{i}", "")} for i in ids]
     if f.get("remove"):
         rm = f.get("remove", "")
-        return _act(rfq_id, lambda db: rfq.remove_line(db, rfq_id, int(rm)) if rm.isdigit() else None, "ลบรายการแล้ว")
-    if f.get("add_item_id", "").isdigit():
-        return _act(rfq_id, lambda db: rfq.add_line(db, rfq_id, int(f["add_item_id"]), f.get("add_qty", "")), "เพิ่มรายการแล้ว")
+        return _act(rfq_id, lambda db: rfq.remove_line(db, rfq_id, ascii_int(rm) or 0), "ลบรายการแล้ว")
+    if f.get("add_item_id"):
+        return _act(rfq_id, lambda db: rfq.add_line(db, rfq_id, ascii_int(f["add_item_id"]) or 0, f.get("add_qty", "")), "เพิ่มรายการแล้ว")
     return _act(rfq_id, lambda db: rfq.update_lines(db, rfq_id, ups), "บันทึกแล้ว")
 
 
@@ -95,7 +96,7 @@ def cancel(rfq_id):
 @bp.route("/rfq/<int:rfq_id>/receive", methods=["POST"])
 @permission_required("rfq.manage")
 def receive(rfq_id):
-    received = {int(k[4:]): v for k, v in request.form.items() if k.startswith("rcv_") and k[4:].isdigit()}
+    received = {ascii_int(k[4:]): v for k, v in request.form.items() if k.startswith("rcv_") and ascii_int(k[4:]) is not None}
     return _act(rfq_id, lambda db: rfq.receive_lines(db, rfq_id, received, user_id=g.user["id"]), "รับของเข้าสโตร์แล้ว")
 
 

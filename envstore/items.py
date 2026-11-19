@@ -38,9 +38,11 @@ def _int_or_none(raw: str):
     raw = (raw or "").strip()
     if raw == "" or raw == "-":
         return None, None
-    if not raw.isdigit() or len(raw) > 7:
-        return None, "ตัวเลข Min/Max ต้องเป็นจำนวนเต็มไม่ติดลบ"
-    return int(raw), None
+    from .ledger import MAX_QTY, ascii_int
+    n = ascii_int(raw)
+    if n is None or n > MAX_QTY:
+        return None, f"ตัวเลข Min/Max ต้องเป็นจำนวนเต็มตั้งแต่ 0 ถึง {MAX_QTY:,}"
+    return n, None
 
 
 def validate_item(form, existing_id=None, db=None):
@@ -68,7 +70,7 @@ def validate_item(form, existing_id=None, db=None):
     sort = g("sort")
     data = {"code": code, "name_th": name, "unit": unit, "min_qty": mn, "max_qty": mx, "spec": spec,
             "consumable": 1 if form.get("consumable") else 0, "active": 1 if form.get("active") else 0,
-            "sort": int(sort) if sort.isdigit() else 0}
+            "sort": __import__("envstore.ledger", fromlist=["ascii_int"]).ascii_int(sort, 5) or 0}
     return data, errors
 
 
