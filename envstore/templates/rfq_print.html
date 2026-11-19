@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block toggle %}{% endblock %}
+{% block title %}{{ r['number'] }} · รายการขอราคา{% endblock %}
+{% block body %}
+<h1>รายการขอราคา (Request for Quotation)</h1>
+<p>เลขที่ <strong>{{ r['number'] }}</strong> · วันที่ {{ r['created_at']|th_date }} · ถึง: {{ r['supplier'] }}</p>
+<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%"><tr><th>ลำดับ</th><th>รายการ</th><th>ข้อกำหนด</th><th>ชนิด/ยี่ห้อที่ต้องการ</th><th>จำนวน</th><th>หน่วย</th></tr>
+{% for l in lines %}<tr><td>{{ loop.index }}</td><td>{{ l['name_th'] }}</td><td>{{ l['spec'] }}</td><td>{{ l['brand_wanted'] }}</td><td>{{ l['qty']|qty }}</td><td>{{ l['unit'] }}</td></tr>{% endfor %}</table>
+<p class="muted">กรุณาแจ้งราคาและยี่ห้อ/ชนิดที่เสนอ</p>
+<style>@media print{.theme-toggle{display:none}}</style>
+{% endblock %}

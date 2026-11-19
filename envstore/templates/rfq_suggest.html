@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block title %}รายการที่ต้องขอราคา · Environment Store{% endblock %}
+{% block body %}
+<h1>รายการที่ถึงหรือต่ำกว่า Min</h1>
+<p class="muted">จำนวนที่ขอ = Max − คงเหลือ − ที่ขอไว้แล้วแต่ยังไม่ได้รับ</p>
+<div class="card table-wrap"><table><tr><th>รายการ</th><th>คงเหลือ</th><th>Min</th><th>Max</th><th>ขอไว้แล้ว</th><th>จำนวนที่ควรขอ</th><th>เหตุผล</th></tr>
+{% for s in rows %}<tr><td>{{ s.name_th }}</td><td>{{ s.balance|qty }}</td><td>{{ s.min|qty }}</td><td>{{ s.max|qty }}</td><td>{{ s.on_order|qty }}</td><td><strong>{{ s.qty|qty }} {{ s.unit }}</strong></td><td>{{ s.reason }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">ไม่มีรายการที่ต้องขอราคาตอนนี้</td></tr>{% endfor %}</table></div>
+{% if rows %}<form method="post" action="/rfq/new"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">สร้างรายการขอราคา ({{ rows|length }} รายการ)</button></form>{% endif %}
+{% endblock %}
