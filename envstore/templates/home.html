@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+{% block title %}หน้าแรก · Environment Store{% endblock %}
+{% block body %}
+<h1>แดชบอร์ดสโตร์กลาง</h1>
+<div class="kpis">
+  <div class="kpi"><span class="kpi-n">{{ s.item_count }}</span><span class="kpi-l">รายการอุปกรณ์ทั้งหมด</span></div>
+  <div class="kpi kpi-warn"><span class="kpi-n">{{ s.at_min_count }}</span><span class="kpi-l">ถึงหรือต่ำกว่า Min</span></div>
+  <div class="kpi kpi-danger"><span class="kpi-n">{{ s.out_count }}</span><span class="kpi-l">หมดสต็อก</span></div>
+  <div class="kpi"><span class="kpi-n">{{ s.open_rfq_count }}</span><span class="kpi-l">ใบขอราคาที่ค้าง (ร่าง/ส่งแล้ว)</span></div>
+</div>
+<div class="card"><h2>สโตร์กลาง — ต่ำสุด 5 อันดับ</h2>
+<table><tr><th>รายการ</th><th>คงเหลือ</th><th>Min</th><th>Max</th><th>สถานะ</th></tr>
+{% for r in s.low_items %}<tr><td><a href="/store/items/{{ r.item['id'] }}">{{ r.name_th }}</a></td><td><strong>{{ r.balance|qty }}</strong> {{ r.unit }}</td><td>{{ r.min|qty }}</td><td>{{ r.max|qty }}</td><td><span class="chip warn">{{ r.status }}</span></td></tr>
+{% else %}<tr><td colspan="5" class="muted">ทุกรายการอยู่ในระดับปกติ</td></tr>{% endfor %}</table>
+{% if can_rfq and s.low_items %}<p><a href="/rfq/suggest">สร้างรายการขอราคา</a></p>{% endif %}</div>
+<div class="card"><h2>เคลื่อนไหวล่าสุด</h2>
+<table><tr><th>วันเวลา</th><th>รายการ</th><th>จำนวน</th></tr>
+{% for m in s.recent_movements %}<tr><td>{{ m['created_at']|th_datetime }}</td><td>{{ m['name_th'] }}</td><td>{{ '%+d'|format(m['qty']) }} {{ m['unit'] }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">ยังไม่มีการเคลื่อนไหว</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>ตู้ฉุกเฉิน</h2><p class="muted">แดชบอร์ดสถานะตู้ทุกตู้ การตรวจตู้ และใบขอเบิก จะเปิดใช้ในเฟส 2 (ตอนนี้ยังไม่มีข้อมูลตู้)</p></div>
+{% endblock %}
