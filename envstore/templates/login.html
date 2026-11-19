@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}เข้าสู่ระบบ · Environment Store{% endblock %}
+{% block body %}
+<div class="card" style="max-width:380px;margin:8vh auto">
+  <h1>เข้าสู่ระบบ</h1><p class="muted">Environment Store · ระบบสโตร์และอุปกรณ์ฉุกเฉิน (แผนกสิ่งแวดล้อม)</p>
+  {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+  <form method="post" action="/login">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ next }}">
+    <label>ชื่อผู้ใช้ <input name="username" autocomplete="username" required autofocus></label>
+    <label>รหัสผ่าน <input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">เข้าสู่ระบบ</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+/* envstore — ส่วนเสริมของธีมร่วม (ใช้ตัวแปรสีจาก shared/theme.css) */
+.bar{position:relative;height:12px;background:var(--line,#e6ebf3);border-radius:6px;min-width:120px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#1a8f4d}
+.bar i.low{background:#b3261e}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#12306b}
