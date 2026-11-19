@@ -71,3 +71,46 @@ def receive():
 @permission_required("store.move")
 def issue():
     return _move_form("issue")
+
+
+@bp.route("/store/count", methods=["GET", "POST"])
+@permission_required("store.move")
+def count():
+    from datetime import date
+    from .. import counts
+    db = get_db()
+    rows = items.list_items(db)
+    if request.method == "POST":
+        entries = {it["id"]: request.form.get(f"counted_{it['id']}", "") for it in rows}
+        reasons = {it["id"]: request.form.get(f"reason_{it['id']}", "") for it in rows}
+        cid, errors = counts.record_count(db, entries, reasons=reasons, user_id=g.user["id"], count_date=date.today().isoformat())
+        if errors:
+            for e in errors:
+                flash(e)
+        else:
+            n = db.execute("SELECT COUNT(*) FROM stock_count_lines WHERE count_id=? AND movement_id IS NOT NULL", (cid,)).fetchone()[0]
+            flash(f"บันทึกการนับแล้ว — ปรับยอด {n} รายการ")
+            return redirect(f"/store/counts/{cid}")
+    return render_template("count.html", items=rows, bals=ledger.balances(db), form=request.form)
+
+
+@bp.route("/store/counts")
+@permission_required("store.view")
+def counts_list():
+    rows = get_db().execute(
+        "SELECT c.*, u.name AS user_name, (SELECT COUNT(*) FROM stock_count_lines l WHERE l.count_id=c.id) AS n_lines, "
+        "(SELECT COUNT(*) FROM stock_count_lines l WHERE l.count_id=c.id AND l.movement_id IS NOT NULL) AS n_diff "
+        "FROM stock_counts c LEFT JOIN users u ON u.id=c.user_id ORDER BY c.id DESC LIMIT 100").fetchall()
+    return render_template("counts_list.html", rows=rows)
+
+
+@bp.route("/store/counts/<int:count_id>")
+@permission_required("store.view")
+def count_detail(count_id):
+    db = get_db()
+    c = db.execute("SELECT c.*, u.name AS user_name FROM stock_counts c LEFT JOIN users u ON u.id=c.user_id WHERE c.id=?", (count_id,)).fetchone()
+    if c is None:
+        abort(404)
+    lines = db.execute("SELECT l.*, i.name_th, i.unit, m.reason FROM stock_count_lines l JOIN items i ON i.id=l.item_id "
+                       "LEFT JOIN movements m ON m.id=l.movement_id WHERE l.count_id=? ORDER BY i.sort, i.id", (count_id,)).fetchall()
+    return render_template("count_detail.html", c=c, lines=lines)
