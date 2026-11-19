@@ -4,6 +4,6 @@
 <h1>รายการขอราคา (RFQ)</h1>
 <p class="muted">รายการเพื่อส่งขอราคากับ Maker/ผู้ขาย — ระบุรายการ จำนวน ชนิด/ยี่ห้อที่ต้องการ (ไม่มีราคา ไม่ต้องอนุมัติ) {% if g.user and nav %}<a href="/rfq/suggest">ดูรายการที่ต้องขอราคาตอนนี้</a>{% endif %}</p>
 <div class="card table-wrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>สถานะ</th><th>ผู้ขาย</th><th>รายการ</th><th></th></tr>
-{% for r in rows %}<tr><td><a href="/rfq/{{ r['id'] }}">{{ r['number'] }}</a></td><td>{{ r['created_at']|th_date }}</td><td><span class="chip">{{ status_th[r['status']] }}</span></td><td>{{ r['supplier'] }}</td><td>{{ r['n_lines'] }}</td><td><a href="/rfq/{{ r['id'] }}">เปิด</a></td></tr>
+{% for r in rows %}<tr><td><a href="/rfq/{{ r['id'] }}">{{ r['number'] }}</a></td><td>{{ r['created_at']|th_date }}</td><td><span class="st st-{{ {'draft': 'gray', 'sent': 'warn', 'received': 'ok', 'closed': 'gray', 'cancelled': 'gray'}[r['status']] }}">{{ status_th[r['status']] }}</span></td><td>{{ r['supplier'] }}</td><td>{{ r['n_lines'] }}</td><td><a href="/rfq/{{ r['id'] }}">เปิด</a></td></tr>
 {% else %}<tr><td colspan="6" class="muted">ยังไม่มีใบขอราคา</td></tr>{% endfor %}</table></div>
 {% endblock %}

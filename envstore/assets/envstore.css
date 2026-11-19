@@ -3,3 +3,16 @@
 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#1a8f4d}
 .bar i.low{background:#b3261e}
 .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#12306b}
+.content > .card, .content > form > .card { max-width: none; margin: 0 0 14px; width: 100%; }
+.content .card.login, .login-card { max-width: 380px; margin: 0 auto; }
+.content .card > .table-wrap, .content .card > table { width: 100%; }
+.card.table-wrap { display: block; }
+/* ป้ายสถานะ: ข้อความเสมอ + สีพื้น/ตัวอักษรที่คอนทราสต์พอทั้งโหมดสว่างและมืด */
+.st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700;white-space:nowrap;background:#eceff4;color:#2f3a4a}
+.st-ok{background:#e3f6ea;color:#0f5a32}.st-warn{background:#fff1d6;color:#6b3f00}.st-bad{background:#fde4e2;color:#8f1010}
+:root[data-theme="dark"] .st{background:#2a3548;color:#e6edf7}
+:root[data-theme="dark"] .st-ok{background:#12351f;color:#9be3b5}:root[data-theme="dark"] .st-warn{background:#43320a;color:#ffd98a}:root[data-theme="dark"] .st-bad{background:#4a1714;color:#ffb3ad}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]) .st{background:#2a3548;color:#e6edf7}
+ :root:not([data-theme="light"]) .st-ok{background:#12351f;color:#9be3b5}:root:not([data-theme="light"]) .st-warn{background:#43320a;color:#ffd98a}:root:not([data-theme="light"]) .st-bad{background:#4a1714;color:#ffb3ad}
+}

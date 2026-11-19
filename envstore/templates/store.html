@@ -10,6 +10,6 @@
     <td>{% if it['min_qty'] is none %}- <small class="muted">(ถือเป็น 0)</small>{% else %}{{ it['min_qty']|qty }}{% endif %}</td>
     <td>{{ it['max_qty']|qty }}</td><td><strong>{{ r.balance|qty }}</strong></td>
     <td><div class="bar" role="img" aria-label="คงเหลือ {{ r.balance }} จาก Max {{ it['max_qty'] }} (Min {{ r.min }})"><i class="{{ 'low' if r.bar.low }}" style="width:{{ r.bar.pct }}%"></i><u style="left:{{ r.bar.min_pct }}%"></u></div></td>
-    <td><span class="chip{{ ' warn' if r.status != 'ปกติ' }}">{{ r.status }}</span></td></tr>{% endfor %}
+    <td><span class="st st-{{ r.status|st_class }}">{{ r.status }}</span></td></tr>{% endfor %}
 </table></div>
 {% endblock %}

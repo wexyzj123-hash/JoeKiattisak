@@ -52,7 +52,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(rfq_views.bp)
     app.register_blueprint(home.bp)
     from . import fmt
-    app.jinja_env.filters.update(th_date=fmt.th_date, th_datetime=fmt.th_datetime, qty=fmt.qty)
+    app.jinja_env.filters.update(th_date=fmt.th_date, th_datetime=fmt.th_datetime, qty=fmt.qty, st_class=fmt.st_class)
 
     @app.context_processor
     def _nav():

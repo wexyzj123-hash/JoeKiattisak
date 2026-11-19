@@ -29,3 +29,7 @@ def th_datetime(value) -> str:
 
 def qty(value) -> str:
     return f"{int(value):,}" if value is not None else "-"
+
+
+def st_class(status: str) -> str:
+    return {"ปกติ": "ok", "ถึง Min": "warn", "ต่ำกว่า Min": "bad", "หมด": "bad"}.get(status, "gray")

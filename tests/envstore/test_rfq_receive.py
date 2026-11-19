@@ -74,4 +74,4 @@ def test_received_rfq_returns_item_to_normal_status_in_store_page(app, db, sent)
     rid, by, ids = sent
     rfq.receive_lines(db, rid, {l["id"]: str(l["qty"]) for l in rfq.lines(db, rid)}, user_id=None)
     html = login(app, "viewer").get("/store").get_data(as_text=True)
-    assert 'class="chip warn"' not in html
+    assert 'st-warn' not in html and 'st-bad' not in html

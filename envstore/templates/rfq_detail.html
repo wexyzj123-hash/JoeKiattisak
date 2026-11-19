@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}{{ r['number'] }} · รายการขอราคา{% endblock %}
 {% block body %}
-<h1>{{ r['number'] }} <span class="chip">{{ status_th[r['status']] }}</span></h1>
+<h1>{{ r['number'] }} <span class="st st-{{ {'draft': 'gray', 'sent': 'warn', 'received': 'ok', 'closed': 'gray', 'cancelled': 'gray'}[r['status']] }}">{{ status_th[r['status']] }}</span></h1>
 <p class="muted">สร้างโดย {{ r['creator'] or '' }} · {{ r['created_at']|th_datetime }}{% if r['supplier'] %} · ถึง: {{ r['supplier'] }}{% endif %}{% if r['note'] %} · {{ r['note'] }}{% endif %}</p>
 {% set editable = r['status'] == 'draft' %}{% set receiving = r['status'] == 'sent' %}
 <form method="post" action="/rfq/{{ r['id'] }}/{{ 'lines' if editable else 'receive' }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
