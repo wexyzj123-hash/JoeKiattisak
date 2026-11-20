@@ -1,208 +1,84 @@
 1
-00:00:00,800 --> 00:00:07,000
-Hello. This is E-Checksheet, a digital machine inspection system.
+00:00:00,550 --> 00:00:10,993
+Introducing E-Checksheet, a digital machine inspection system.
 
 2
-00:00:07,060 --> 00:00:14,407
-A live demo, the benefits, our risk assessment, and why we built a web app.
+00:00:11,583 --> 00:00:20,793
+Before: paper and re-typing, missed checks found late, abnormal readings unseen.
 
 3
-00:00:15,267 --> 00:00:22,507
-Inspections happen every day, but on paper, then typed in again.
+00:00:20,840 --> 00:00:27,274
+The technician scans the machine's QR code; its checksheet opens instantly.
 
 4
-00:00:22,567 --> 00:00:27,640
-Missed checks are found too late, and abnormal readings go unseen.
+00:00:27,314 --> 00:00:32,321
+Confirm the status, enter readings, and the system checks each limit.
 
 5
-00:00:28,500 --> 00:00:36,073
-Let's see one full cycle, from the shop floor to the monthly report.
+00:00:32,361 --> 00:00:39,086
+Out of limit: NG at once, with a required note and photo evidence.
 
 6
-00:00:36,636 --> 00:00:42,872
-At the machine, the technician scans the QR code on the equipment.
+00:00:39,126 --> 00:00:47,447
+Tap the rest and submit. No signal? The app sends it later.
 
 7
-00:00:42,932 --> 00:00:47,696
-The right checksheet opens instantly. No searching for forms.
+00:00:49,076 --> 00:00:54,558
+Supervisors see every plant on one screen, the moment results arrive.
 
 8
-00:00:47,756 --> 00:00:50,888
-Confirm the machine status before starting.
+00:00:54,598 --> 00:00:58,160
+The NG just submitted appears under "Act now".
 
 9
-00:00:51,090 --> 00:00:55,454
-Enter each reading. The system checks it against the limit immediately.
+00:00:58,209 --> 00:01:03,077
+Every NG raises an automatic alert to the supervisor.
 
 10
-00:00:55,514 --> 00:00:58,614
-Within limits: OK.
+00:01:03,117 --> 00:01:10,386
+Acknowledge, assign a technician, and open a CAPA tracked to closure.
 
 11
-00:00:59,473 --> 00:01:08,880
-7.9 bar exceeds the 7.5 bar limit: NG at once, with a mandatory note and photo.
+00:01:12,024 --> 00:01:16,736
+Approval is an electronic sign-off.
 
 12
-00:01:08,940 --> 00:01:12,344
-Take photo evidence right from the phone camera.
+00:01:16,776 --> 00:01:24,261
+The monthly report is ready: on-time rate, quality, and CAPA for the month.
 
 13
-00:01:12,404 --> 00:01:17,207
-Remaining items take a single tap: OK or NG.
+00:01:24,301 --> 00:01:31,260
+Daily charts, top NG items, and one-click PDF or Excel.
 
 14
-00:01:26,814 --> 00:01:31,594
-When done, submit and review the summary first.
+00:01:31,850 --> 00:01:40,227
+Accurate data, no re-typing, problems known in minutes, audit-ready evidence.
 
 15
-00:01:35,562 --> 00:01:44,873
-A receipt is issued instantly. Offline? The app stores it and sends it once back online.
-
-16
-00:01:45,440 --> 00:01:52,211
-Supervisors see results from every plant the moment they are submitted.
-
-17
-00:01:52,271 --> 00:01:59,047
-Today's key numbers: due, done, quality, and items to fix.
-
-18
-00:01:59,107 --> 00:02:04,847
-Click any number to drill down by plant and area.
-
-19
-00:02:05,931 --> 00:02:11,263
-The NG just submitted appears under "Act now" immediately.
-
-20
-00:02:11,323 --> 00:02:16,007
-Each item shows its stage, owner, and how long it has been open.
-
-21
-00:02:16,582 --> 00:02:21,833
-Every NG creates an automatic alert to the supervisor.
-
-22
-00:02:21,893 --> 00:02:27,775
-It shows the reading, the limit, and the technician's note, with links to the record and chart.
-
-23
-00:02:27,835 --> 00:02:33,895
-Tracked step by step: new, acknowledged, in progress, closed.
-
-24
-00:02:34,196 --> 00:02:39,376
-The supervisor acknowledges; time and owner are recorded.
-
-25
-00:02:41,845 --> 00:02:46,385
-Assign it to a technician; it appears in their task list at once.
-
-26
-00:02:47,858 --> 00:02:56,373
-Open a corrective action (CAPA) with a due date and before/after photos, tracked to closure.
-
-27
-00:02:56,940 --> 00:03:01,849
-The supervisor reviews the record, with the NG and its photo evidence.
-
-28
-00:03:04,473 --> 00:03:10,133
-Approving is an electronic sign-off; the next record opens automatically.
-
-29
-00:03:13,375 --> 00:03:18,715
-At month end, the monthly report is ready. No manual compiling.
-
-30
-00:03:19,693 --> 00:03:28,329
-One summary for the month: on-time rate, records, pass rate, alerts, and CAPA.
-
-31
-00:03:29,244 --> 00:03:34,104
-Broken down by plant and area, so gaps stand out.
-
-32
-00:03:35,012 --> 00:03:41,472
-Daily rounds and the most frequent NG items help plan maintenance ahead.
-
-33
-00:03:43,486 --> 00:03:50,620
-CAPA status and inspectors are listed, ready as ISO audit evidence.
-
-34
-00:03:53,210 --> 00:03:56,207
-Download as PDF or Excel in one click.
-
-35
-00:03:57,067 --> 00:04:01,462
-Where there is no signal, technicians use the E-Check mobile app.
-
-36
-00:04:01,522 --> 00:04:09,307
-Tasks and forms live on the device, QR scanning works offline, and results sync later.
-
-37
-00:04:10,167 --> 00:04:16,367
-The benefits: accurate data, no re-typing, problems known within minutes.
-
-38
-00:04:16,427 --> 00:04:23,107
-Fixes are tracked to closure, reports are ready, and evidence is audit-ready.
-
-39
-00:04:23,967 --> 00:04:27,687
+00:01:40,817 --> 00:01:44,575
 We assessed eight usage risks.
 
-40
-00:04:27,747 --> 00:04:38,409
-The highest, server outage and no signal, are covered by offline inspection and automatic backups.
+16
+00:01:44,615 --> 00:01:52,758
+Outages and no signal are covered by offline inspection that syncs later.
 
-41
-00:04:38,469 --> 00:04:45,309
-Wrong machine or skipped checks are prevented by QR scans, photos, and timestamps.
+17
+00:01:52,798 --> 00:01:58,327
+Fake checks are prevented by QR, photos, and timestamps.
 
-42
-00:04:45,369 --> 00:04:49,649
-A lost phone can be revoked instantly by the admin.
+18
+00:01:58,917 --> 00:02:08,927
+A web app: any device, one update point, data stays on-site, no per-user licenses.
 
-43
-00:04:49,709 --> 00:04:56,773
-The remaining risk, reliance on one developer, is reduced by manuals and automated tests.
+19
+00:02:09,517 --> 00:02:19,401
+Microsoft 365 needs internet, and QR checks or SCADA data need extra development.
 
-44
-00:04:57,633 --> 00:04:59,833
-Why a web app?
+20
+00:02:19,441 --> 00:02:23,360
+Yet both work together through Excel and Teams.
 
-45
-00:04:59,893 --> 00:05:05,613
-It runs in any browser with nothing to install, and updates in one place.
-
-46
-00:05:05,673 --> 00:05:13,140
-Data stays on the plant network, links directly to SCADA and CMMS, with no per-user licenses.
-
-47
-00:05:14,000 --> 00:05:16,680
-So why not Microsoft 365?
-
-48
-00:05:16,740 --> 00:05:23,740
-It is a cloud service that needs internet, which our production areas lack.
-
-49
-00:05:23,800 --> 00:05:33,760
-QR verification, OK/NG judgement, and SCADA data would need extra development and licenses.
-
-50
-00:05:33,820 --> 00:05:40,807
-Still, they work together: Excel exports and alerts via Teams and email.
-
-51
-00:05:41,667 --> 00:05:48,987
-E-Checksheet: complete checks, fast answers, real fixes, anywhere in the plant.
-
-52
-00:05:49,047 --> 00:05:51,873
-Thank you.
+21
+00:02:23,950 --> 00:02:28,960
+E-Checksheet: complete, fast, and fixed for real. Thank you.
 

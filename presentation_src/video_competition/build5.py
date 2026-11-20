@@ -1,4 +1,4 @@
-"""ประกอบวิดีโอประกวด v2 (1920×1080 · 30fps)
+"""ประกอบวิดีโอประกวด v3 (≤ 3 นาที · เสียงย่อหน้าต่อเนื่อง) (1920×1080 · 30fps)
 · ภาพนิ่ง ไม่มีการซูม/เลื่อน (ไม่สั่น) · เนื้อหาอยู่ในกรอบ 1600×900 มุมโค้ง พื้นหลังกรมท่า
 · ซับ 2 ภาษาใต้กรอบ (ไทยบน · อังกฤษล่าง) ไม่บังเนื้อหา · SRT แยก ไทย / อังกฤษ / 2 ภาษา
 · เสียงพากย์ ElevenLabs (มาสเตอร์แล้ว) วางตามเวลา · เพลงประกอบสังเคราะห์ หรี่อัตโนมัติขณะพูด · -16 LUFS"""
@@ -11,19 +11,20 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import script3 as SC  # noqa: E402
+import script4 as SC  # noqa: E402
 
 OUT = os.path.join(HERE, "out")
 SEG = os.path.join(OUT, "seg")
 os.makedirs(SEG, exist_ok=True)
 W, H, FPS = 1920, 1080, 30
 FX, FY, FW, FH, R = 160, 22, 1600, 900, 22          # กรอบเนื้อหา
-LEAD, GAP, TAIL, XF = 0.8, 0.5, 1.1, 0.6
+LEAD, TAIL, XF = 0.55, 0.95, 0.5
+TAILMAX = 2.6     # ฉากสาธิต: ช่วงหลังเสียงจบ ถ้ายาวกว่านี้ เร่งภาพ (time-lapse) ให้เหลือเท่านี้
 NAME = "E-Checksheet_Competition_Video"
 TH_FONT, EN_FONT = "/root/.fonts/NotoSansThai-700.ttf", "/usr/share/fonts/opentype/inter/Inter-Medium.otf"
-VOICE = os.path.join(HERE, "voice")
-dur = json.load(open(os.path.join(VOICE, "durations.json")))
-caps = json.load(open(os.path.join(HERE, "caps3.json")))
+Z = os.path.join(HERE, "z")
+BZ = json.load(open(os.path.join(Z, "bounds.json")))
+caps = json.load(open(os.path.join(HERE, "caps4.json")))
 
 
 def run(cmd):
@@ -66,34 +67,42 @@ def compose(src, n, out, still):
 
 
 # ── แผนเวลา ──
+def timelapse(src, ve, out):
+    """คลิปสาธิต: ปกติจนเสียงจบ +0.3s → ช่วงกลางเร่งให้เหลือ ≤ TAILMAX-1.5s → 1.2s สุดท้ายปกติ (ค้างภาพผลลัพธ์)"""
+    cd = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src]))
+    a, c = ve + 0.3, cd - 1.2
+    if c - a <= TAILMAX - 1.5:
+        return src, cd
+    k = (c - a) / (TAILMAX - 1.5)
+    fc = (f"[0:v]trim=0:{a:.3f},setpts=PTS-STARTPTS[p0];[0:v]trim={a:.3f}:{c:.3f},setpts=(PTS-STARTPTS)/{k:.4f}[p1];"
+          f"[0:v]trim={c:.3f},setpts=PTS-STARTPTS[p2];[p0][p1][p2]concat=n=3:v=1:a=0,fps={FPS}[v]")
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-filter_complex", fc, "-map", "[v]", "-c:v", "libx264", "-crf", "16", "-preset", "medium", out])
+    print(f"   time-lapse x{k:.1f} ช่วง {a:.1f}-{c:.1f}s", flush=True)
+    return out, a + (TAILMAX - 1.5) + 1.2
+
+
 plan, t0 = [], 0.0
 for i, sc in enumerate(SC.SCENES):
+    kind, sid, img, ls = sc
+    bz = BZ[sid]
     seg = os.path.join(SEG, f"{i:02d}.mp4")
-    if sc[0] == "slide":
-        _, sid, img, ls = sc
-        t, items = LEAD, []
-        for say, th, en in ls:
-            d = dur[SC.key(say)]
-            items.append((t, d, say, th, en))
-            t += d + GAP
-        length = round((t - GAP + TAIL) * FPS) / FPS
+    ends = bz["starts"][1:] + [bz["dur"]]
+    if kind == "slide":
+        items = [(LEAD + st, en - st, key, say, th, en_) for (key, say, th, en_), st, en in zip(ls, bz["starts"], ends)]
+        length = round((LEAD + bz["dur"] + TAIL) * FPS) / FPS
         compose(img, int(round(length * FPS)), seg, True)
-        plan.append({"id": sid, "kind": "slide", "start": t0, "len": length, "items": items})
     else:
-        name = sc[1]
-        c = caps[name]
-        keys = SC.DEMO_ORDER[name]
-        items = []
-        for (tv, k), dk in zip(c["voice"], keys):
-            say, th, en = SC.DEMO[dk]
-            assert SC.key(say) == k, (name, dk)
-            items.append((tv, dur[k], say, th, en))
-        src = os.path.join(HERE, "clips", name + ".mp4")
-        length = round(c["dur"] * FPS) / FPS
+        mk = caps[sid]["marks"]
+        v0 = mk[ls[0][0]]
+        # ให้เสียงไหลต่อเนื่อง: ช่วงหยุดเพิ่มจากธรรมชาติได้ไม่เกิน 0.35s (ภาพอาจช้ากว่าเสียงเล็กน้อย)
+        items = [(min(mk[key], v0 + st + 0.35), en - st, key, say, th, en_) for (key, say, th, en_), st, en in zip(ls, bz["starts"], ends)]
+        ve = items[-1][0] + items[-1][1]
+        src, cd = timelapse(os.path.join(HERE, "clips4", sid + ".mp4"), ve, os.path.join(SEG, f"{i:02d}_tl.mp4"))
+        length = round(cd * FPS) / FPS
         compose(src, int(round(length * FPS)), seg, False)
-        plan.append({"id": name, "kind": "clip", "start": t0, "len": length, "items": items})
-    print(f"ฉาก {i + 1:02d} {plan[-1]['id']:<8} {plan[-1]['len']:5.1f}s @ {t0:6.1f}s", flush=True)
-    t0 += plan[-1]["len"] - XF
+    plan.append({"id": sid, "kind": kind, "start": t0, "len": length, "items": items, "starts": bz["starts"], "dur": bz["dur"]})
+    print(f"ฉาก {i + 1:02d} {sid:<8} {length:5.1f}s @ {t0:6.1f}s", flush=True)
+    t0 += length - XF
 total = t0 + XF
 
 # ── ต่อฉาก (crossfade) ──
@@ -134,10 +143,10 @@ def ts_srt(t):
 events = []
 for sc in plan:
     its = sc["items"]
-    for j, (t, d, say, th, en) in enumerate(its):
+    for j, (t, d, key, say, th, en) in enumerate(its):
         a = sc["start"] + t
         nxt = sc["start"] + its[j + 1][0] if j + 1 < len(its) else sc["start"] + sc["len"] - XF
-        b = min(a + d + 0.7, nxt - 0.06)
+        b = min(a + d + 0.5, nxt - 0.04)
         events.append((a, b, th, en))
 ass = os.path.join(OUT, "subs.ass")
 with open(ass, "w", encoding="utf-8") as fh:
@@ -157,13 +166,15 @@ for suf, pick in (("TH", lambda th, en: th), ("EN", lambda th, en: en), ("TH-EN"
         for k, (a, b, th, en) in enumerate(events, 1):
             fh.write(f"{k}\n{ts_srt(a)} --> {ts_srt(b)}\n{pick(th, en)}\n\n")
 
-# ── เสียงพากย์ ──
+# ── เสียงพากย์: ย่อหน้าต่อเนื่อง (ตัดแบ่งเฉพาะที่จุดหยุดหายใจระหว่างประโยค แล้ววางตามจังหวะภาพ) ──
 vin, vf, k = [], [], 0
 for sc in plan:
-    for (t, d, say, th, en) in sc["items"]:
-        vin += ["-i", os.path.join(VOICE, SC.key(say) + ".wav")]
+    src = os.path.join(Z, sc["id"] + ".wav")
+    bnd = sc["starts"] + [sc["dur"]]
+    for j, (t, d, key, say, th, en) in enumerate(sc["items"]):
+        vin += ["-i", src]
         ms = int(round((sc["start"] + t) * 1000))
-        vf.append(f"[{k}:a]adelay={ms}|{ms},apad[a{k}]")
+        vf.append(f"[{k}:a]atrim={bnd[j]:.3f}:{bnd[j + 1]:.3f},asetpts=PTS-STARTPTS,adelay={ms}|{ms},apad[a{k}]")
         k += 1
 voice = os.path.join(OUT, "voice_only.wav")
 vf.append("".join(f"[a{j}]" for j in range(k)) + f"amix=inputs={k}:normalize=0:duration=longest,atrim=0:{total:.3f}[v]")
@@ -183,13 +194,13 @@ run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"aevalsrc=exprs
 
 # ── รวม ──
 final = os.path.join(OUT, NAME + ".mp4")
-afc = ("[2:a]asplit=2[sc][vo];[1:a]volume=0.32[m];[m][sc]sidechaincompress=threshold=0.02:ratio=14:attack=20:release=500[duck];"
-       "[duck][vo]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[aout]")
+afc = ("[2:a]asplit=2[sc][vo];[1:a]volume=0.26[m];[m][sc]sidechaincompress=threshold=0.02:ratio=14:attack=20:release=500[duck];"
+       "[duck][vo]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=48000[aout]")
 subs = ass.replace("\\", "\\\\").replace(":", "\\:")
 run(["ffmpeg", "-y", "-loglevel", "error", "-i", video, "-i", music, "-i", voice, "-filter_complex",
      f"[0:v]ass='{subs}'[vs];{afc}", "-map", "[vs]", "-map", "[aout]", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", final])
 json.dump([{"id": sc["id"], "kind": sc["kind"], "start": round(sc["start"], 2), "len": round(sc["len"], 2),
-            "items": [(round(sc["start"] + t, 2), round(d, 2), th, en) for t, d, s, th, en in sc["items"]]} for sc in plan],
+            "items": [(round(sc["start"] + t, 2), round(d, 2), th, en) for t, d, key, s, th, en in sc["items"]]} for sc in plan],
           open(os.path.join(OUT, "plan.json"), "w"), ensure_ascii=False, indent=1)
 print(f"รวม {total:.1f} วินาที → {final}")
