@@ -67,7 +67,7 @@ async function thaiFonts(file, face) {
   const pres = new pptxgen();
   pres.layout = "LAYOUT_WIDE";                     // 13.333 × 7.5 นิ้ว
   pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-  pres.title = "E-Checksheet — ระบบตรวจเช็คเครื่องจักรและพลังงานแบบดิจิทัล";
+  pres.title = "E-Checksheet — ระบบตรวจเช็คเครื่องจักรแบบดิจิทัล";
   pres.subject = "นำเสนอผลงานปรับปรุงต่อคณะกรรมการ";
   pres.author = "ทีมงาน Utility";
   const C = pres.SchemeColor;
@@ -85,9 +85,9 @@ async function thaiFonts(file, face) {
     title: "Content", background: { color: C.background1 },
     margin: [0.5, 0.6, 0.6, 0.6],
     objects: [
-      { placeholder: { options: { name: "kicker", type: "body", x: MX, y: 0.4, w: 5.6, h: 0.38, fontSize: 13, bold: true, color: C.accent1, align: "left", valign: "middle", margin: 0 }, text: "" } },
+      { placeholder: { options: { name: "kicker", type: "body", x: MX, y: 0.4, w: 9.5, h: 0.38, fontSize: 13, bold: true, color: C.accent1, align: "left", valign: "middle", margin: 0 }, text: "" } },
       { placeholder: { options: { name: "title", type: "title", x: MX, y: 0.85, w: CW, h: 0.95, fontSize: 30, bold: true, color: C.text2, align: "left", valign: "middle", margin: 0 }, text: "" } },
-      { text: { text: "E-Checksheet  ·  ระบบตรวจเช็คเครื่องจักรและพลังงานแบบดิจิทัล", options: { x: MX, y: 7.02, w: 8, h: 0.3, fontSize: 10, color: C.accent5, margin: 0, valign: "middle" } } },
+      { text: { text: "E-Checksheet  ·  Digital Machine Inspection System", options: { x: MX, y: 7.02, w: 8, h: 0.3, fontSize: 10, color: C.accent5, margin: 0, valign: "middle" } } },
     ],
     slideNumber: { x: 12.1, y: 7.02, w: 0.63, h: 0.3, fontSize: 10, color: C.accent5, align: "right", margin: 0 },
   });
@@ -95,7 +95,7 @@ async function thaiFonts(file, face) {
     title: "Dark", background: { color: C.text2 },
     margin: [0.5, 0.6, 0.6, 0.6],
     objects: [
-      { placeholder: { options: { name: "kicker", type: "body", x: MX, y: 0.4, w: 5.6, h: 0.38, fontSize: 13, bold: true, color: "93C5FD", align: "left", valign: "middle", margin: 0 }, text: "" } },
+      { placeholder: { options: { name: "kicker", type: "body", x: MX, y: 0.4, w: 9.5, h: 0.38, fontSize: 13, bold: true, color: "93C5FD", align: "left", valign: "middle", margin: 0 }, text: "" } },
       { placeholder: { options: { name: "title", type: "title", x: MX, y: 0.85, w: CW, h: 0.95, fontSize: 30, bold: true, color: C.background1, align: "left", valign: "middle", margin: 0 }, text: "" } },
     ],
     slideNumber: { x: 12.1, y: 7.02, w: 0.63, h: 0.3, fontSize: 10, color: "B8C4E0", align: "right", margin: 0 },
@@ -155,36 +155,54 @@ async function thaiFonts(file, face) {
 
   // ════════ V0 ปก (วิดีโอแข่งขัน) ════════
   let s = pres.addSlide({ masterName: "Cover" });
-  T(s, "ผลงานประกวดภายในองค์กร  ·  ฝ่าย Utility", { x: MX, y: 1.5, w: 6.6, h: 0.4, fontSize: 14, bold: true, color: "93C5FD" });
+  T(s, "ผลงานประกวดภายในองค์กร  ·  Internal Improvement Award", { x: MX, y: 1.5, w: 6.6, h: 0.4, fontSize: 14, bold: true, color: "93C5FD" });
   s.addText("E-Checksheet", { placeholder: "title" });
-  s.addText("ระบบตรวจเช็คเครื่องจักรและพลังงานแบบดิจิทัล\nสาธิต · ข้อดี · ความเสี่ยง · ทำไม Web App", { placeholder: "body" });
+  s.addText("ระบบตรวจเช็คเครื่องจักรแบบดิจิทัล\nDigital Machine Inspection System", { placeholder: "body" });
   s.addImage({ path: IMG("dash.jpg"), x: 7.05, y: 1.45, w: 5.7, h: 3.5625, objectName: "ภาพหน้าจอ: ภาพรวม", altText: "ภาพหน้าจอระบบ" });
   phone(s, "phone_fill.jpg", 8.1, 3.3, 3.4, "หน้าจอมือถือ", 700 / 1453);
+  T(s, "สาธิต · ข้อดี · ความเสี่ยง · ทำไม Web App\nDemo · Benefits · Risk · Why a Web App", { x: MX, y: 5.15, w: 6.6, h: 0.8, fontSize: 14, color: "B8C4E0", lineSpacingMultiple: 1.25 });
   T(s, "AISIN  ·  2569", { x: MX, y: 6.6, w: 6, h: 0.35, fontSize: 12, color: "B8C4E0" });
+
+
+  // ════════ P ปัญหาเดิม ════════
+  s = pres.addSlide({ masterName: "Content" });
+  head(s, "ปัญหาของการตรวจแบบเดิม  ·  THE PROBLEM", "ข้อมูลมีอยู่แล้ว แต่ไปถึงคนตัดสินใจช้าเกินไป");
+  [[I.pen_o, "จดด้วยมือ แล้วคีย์ซ้ำ", "ตัวเลขอ่านยาก คีย์ผิด เสียเวลาทำเอกสาร"],
+   [I.clock_o, "รู้ว่าขาดตรวจ เมื่อสายไปแล้ว", "ไม่มีใครเห็นว่าจุดไหนยังไม่ได้ตรวจ จนสิ้นวันหรือสิ้นเดือน"],
+   [I.alert_o, "ค่าผิดปกติ ไม่มีใครเห็นทันที", "ค่าเกินเกณฑ์อยู่ในแฟ้ม หัวหน้ารู้เมื่อเครื่องมีปัญหาแล้ว"],
+   [I.folder_o, "ค้นย้อนหลังและทำรายงานนาน", "ต้องเปิดแฟ้มทีละเดือน เพื่อหาหลักฐานหรือแนวโน้ม"]].forEach(([ic, h1, d1], i) => {
+    const w = 2.83, g = 0.2, x = MX + i * (w + g), y = 2.15;
+    card(s, x, y, w, 3.55, { fill: C.background1, line: "D5DCEB", shadow: true });
+    num(s, x + w - 0.62, y + 0.22, 0.4, i + 1, C.background2, C.text2, 12);
+    bubble(s, x + 0.3, y + 0.35, 0.95, ic, "FDEBD8");
+    T(s, h1, { x: x + 0.3, y: y + 1.5, w: w - 0.55, h: 0.8, fontSize: 17, bold: true, color: C.text2, valign: "middle" });
+    T(s, d1, { x: x + 0.3, y: y + 2.35, w: w - 0.55, h: 1.0, fontSize: 13.5, color: C.accent5 });
+  });
+  takeaway(s, "โจทย์: ทำให้ผลตรวจไปถึงคนที่ต้องรู้ ภายในไม่กี่นาที ไม่ใช่หลายวัน", C.accent2);
 
   // ════════ V1 ตัวคั่น: สาธิตการใช้งาน ════════
   s = pres.addSlide({ masterName: "Dark" });
-  head(s, "สาธิตการใช้งานเบื้องต้น", "หนึ่งรอบการตรวจ จากหน้างาน ถึงรายงาน");
+  head(s, "สาธิตการใช้งานเบื้องต้น  ·  LIVE DEMO", "หนึ่งรอบการตรวจ จากหน้างาน ถึงรายงานประจำเดือน");
   [[I.qr_w, "ช่างตรวจที่หน้างาน", "สแกน QR · กรอก · ส่งผล"], [I.monitor_w, "หัวหน้างาน", "ภาพรวมทุกโรงงาน"], [I.bell_w, "แจ้งเตือน → แก้ไข", "รับทราบ · มอบหมาย · CAPA"],
-   [I.file_w, "อนุมัติ · รายงาน", "ลงนาม · PDF / Excel"], [I.zap_w, "พลังงาน", "ไฟฟ้า · น้ำ · ค่าใช้จ่าย"]].forEach(([ic, h1, d1], i) => {
-    const w = 2.25, g = 0.215, x = MX + i * (w + g), y = 2.6;
+   [I.file_w, "อนุมัติ · รายงานประจำเดือน", "ลงนาม · PDF / Excel"]].forEach(([ic, h1, d1], i) => {
+    const w = 2.8, g = 0.31, x = MX + i * (w + g), y = 2.6;
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h: 2.6, rectRadius: 0.12, fill: { color: "1E3A8A" }, line: { color: "3B5BB5", width: 0.75 }, objectName: nm("step") });
     num(s, x + 0.18, y + 0.18, 0.45, i + 1, "93C5FD", C.text2, 14);
     bubble(s, x + (w - 0.85) / 2, y + 0.45, 0.85, ic, C.accent1);
     T(s, h1, { x: x + 0.1, y: y + 1.45, w: w - 0.2, h: 0.5, fontSize: 16, bold: true, color: C.background1, align: "center", valign: "middle" });
     T(s, d1, { x: x + 0.12, y: y + 1.95, w: w - 0.24, h: 0.5, fontSize: 12.5, color: "B8C4E0", align: "center" });
-    if (i < 4) arrowR(s, x + w + 0.02, y + 1.3, g - 0.04, "93C5FD");
+    if (i < 3) arrowR(s, x + w + 0.03, y + 1.3, g - 0.06, "93C5FD");
   });
 
   // ════════ V2 แอปมือถือ ใช้ได้แม้ไม่มีสัญญาณ ════════
   s = pres.addSlide({ masterName: "Content" });
-  head(s, "สาธิตการใช้งาน  ·  แอปมือถือ", "แอป E-Check ใช้งานได้แม้จุดตรวจไม่มีสัญญาณ");
+  head(s, "สาธิตการใช้งาน  ·  แอปมือถือ  ·  MOBILE APP", "แอป E-Check ใช้งานได้แม้จุดตรวจไม่มีสัญญาณ");
   phone(s, "app_login.jpg", MX + 0.08, 2.05, 3.95, "แอป E-Check: หน้าเข้าสู่ระบบ", 400 / 833);
   phone(s, "app_scan.jpg", MX + 2.2, 2.05, 3.95, "แอป E-Check: สแกน QR ด้วยกล้องสด", 390 / 812);
-  phone(s, "app_sum_energy.jpg", MX + 4.32, 2.05, 3.95, "แอป E-Check: ภาพรวมล่าสุด", 700 / 1458);
+  phone(s, "app_home.jpg", MX + 4.32, 2.05, 3.95, "แอป E-Check: หน้าหลัก", 700 / 1435);
   [[I.wifi_w, "ไม่มีสัญญาณก็ตรวจได้", "งานและแบบฟอร์มเก็บไว้ในเครื่อง ส่งผลตรวจเองเมื่อกลับมาต่อ Wi-Fi แม้ปิดแอป"],
    [I.qr_w, "สแกน QR ด้วยกล้องสด", "อ่าน QR ที่เครื่องจักรได้ทันที ไม่ต้องใช้อินเทอร์เน็ต"],
-   [I.eye_w, "ภาพรวมล่าสุดในมือถือ", "ดูผลการตรวจและพลังงานล่าสุด พร้อมบอกเวลาของข้อมูล"],
+   [I.eye_w, "ภาพรวมล่าสุดในมือถือ", "ดูผลการตรวจล่าสุดของทุกพื้นที่ พร้อมบอกเวลาของข้อมูล"],
    [I.shield_w, "ควบคุมเครื่องที่ใช้ได้", "ล็อกอินรายเครื่อง ผู้ดูแลยกเลิกสิทธิ์เครื่องที่หายได้ทันที"]].forEach(([ic, h1, d1], i) => {
     const x = 7.05, y = 2.1 + i * 1.0;
     bubble(s, x, y, 0.66, ic, C.text2);
@@ -193,9 +211,27 @@ async function thaiFonts(file, face) {
   });
   takeaway(s, "หน้างานที่อับสัญญาณ ไม่ใช่ข้อจำกัดของการตรวจอีกต่อไป", C.accent3);
 
+
+  // ════════ B ข้อดีของระบบ ════════
+  s = pres.addSlide({ masterName: "Content" });
+  head(s, "ข้อดีของระบบ  ·  BENEFITS", "ตรวจครบ รู้เร็ว แก้ไขได้จริง และมีหลักฐานทุกขั้น");
+  [[I.check_w, "ข้อมูลถูกต้อง ไม่คีย์ซ้ำ", "บันทึกที่จุดตรวจครั้งเดียว ระบบเทียบเกณฑ์ให้ทันที", C.accent3],
+   [I.bell_w, "รู้ปัญหาภายในไม่กี่นาที", "ค่า NG แจ้งเตือนหัวหน้าทันที ไม่มีผู้รับทราบจะส่งต่อขั้นถัดไป", C.accent2],
+   [I.wrench_w, "ปิดงานแก้ไขได้จริง", "มอบหมาย · CAPA · รูปก่อน/หลัง · ติดตามจนปิดงาน", C.accent1],
+   [I.eye_w, "เห็นทุกพื้นที่ในหน้าเดียว", "ตรวจแล้ว · ค้างตรวจ · คุณภาพ ของทุกโรงงานแบบเรียลไทม์", C.accent6],
+   [I.file_w, "รายงานพร้อมใช้ทันที", "รายงานวัน / สัปดาห์ / เดือน เป็น PDF หรือ Excel ในคลิกเดียว", C.text2],
+   [I.shield_w, "หลักฐานพร้อมตรวจ ISO", "ลงนามอิเล็กทรอนิกส์ · บันทึกเวลา ผู้ตรวจ และรูปถ่ายทุกครั้ง", C.accent4]].forEach(([ic, h1, d1, col], i) => {
+    const c2 = i % 3, r2 = Math.floor(i / 3), w = 3.9, x = MX + c2 * (w + 0.2), y = 2.05 + r2 * 2.05;
+    card(s, x, y, w, 1.85, { fill: C.background1, line: "D5DCEB", shadow: true });
+    bubble(s, x + 0.25, y + 0.3, 0.75, ic, col);
+    T(s, h1, { x: x + 1.2, y: y + 0.22, w: w - 1.35, h: 0.75, fontSize: 16, bold: true, color: C.text2, valign: "middle" });
+    T(s, d1, { x: x + 1.2, y: y + 0.98, w: w - 1.35, h: 0.8, fontSize: 13, color: C.accent5 });
+  });
+  takeaway(s, "จากกระดาษที่รอหลายวัน สู่ข้อมูลที่ใช้ตัดสินใจได้ทันที", C.accent3);
+
   // ════════ V3 การประเมินความเสี่ยง ════════
   s = pres.addSlide({ masterName: "Content" });
-  head(s, "การประเมินความเสี่ยงด้านการใช้งาน", "ความเสี่ยงที่พิจารณา และมาตรการรองรับที่มีในระบบ");
+  head(s, "การประเมินความเสี่ยงด้านการใช้งาน  ·  RISK ASSESSMENT", "ความเสี่ยงที่พิจารณา และมาตรการรองรับที่มีในระบบ");
   const lv = (t) => ({ text: t, options: { bold: true, align: "center", color: C.background1, fill: { color: t === "สูง" ? "C2410C" : t === "กลาง" ? "D97706" : "15803D" } } });
   const hd = (t) => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text2 }, align: "center" } });
   const risks = [
@@ -205,7 +241,7 @@ async function thaiFonts(file, face) {
     ["ไม่ได้ตรวจจริงที่หน้างาน", "กลาง", "QR จุดตรวจ · รูปถ่าย · บันทึกเวลาและผู้ตรวจทุกครั้ง", "ต่ำ"],
     ["ผู้ไม่มีสิทธิ์เข้าถึงข้อมูล", "กลาง", "ล็อกอินตามบทบาท · ยกเลิกสิทธิ์รายเครื่อง · บันทึกประวัติการแก้ไข", "ต่ำ"],
     ["มือถือ / แท็บเล็ตสูญหาย", "กลาง", "ผู้ดูแลยกเลิกสิทธิ์เครื่องได้ทันที · ไม่ต้องเปลี่ยนรหัสผ่านทั้งระบบ", "ต่ำ"],
-    ["ข้อมูล SCADA ไม่เข้า", "กลาง", "หน้าวินิจฉัยแหล่งข้อมูล · แจ้งมิเตอร์ที่ไม่ส่งค่า · กรอกเองได้", "ต่ำ"],
+    ["ข้อมูล SCADA ไม่เข้า", "กลาง", "หน้าวินิจฉัยแหล่งข้อมูล · แจ้งเมื่อค่าไม่เข้า · กรอกเองได้", "ต่ำ"],
     ["พึ่งพาผู้พัฒนาคนเดียว", "กลาง", "คู่มือมีภาพประกอบ · ทดสอบอัตโนมัติ 799 ข้อทุกเวอร์ชัน · บันทึกการเปลี่ยนแปลง", "กลาง"],
   ];
   const rows = [[hd("ความเสี่ยง"), hd("ระดับก่อนมีมาตรการ"), hd("มาตรการรองรับในระบบ"), hd("ระดับคงเหลือ")]];
@@ -218,7 +254,7 @@ async function thaiFonts(file, face) {
 
   // ════════ V4 ทำไมเลือก Web App ════════
   s = pres.addSlide({ masterName: "Content" });
-  head(s, "ทำไมเลือกพัฒนาเป็น Web App", "เปิดใช้ได้ทุกเครื่อง ดูแลที่จุดเดียว ข้อมูลอยู่ในโรงงาน");
+  head(s, "ทำไมเลือกพัฒนาเป็น Web App  ·  WHY A WEB APP", "เปิดใช้ได้ทุกเครื่อง ดูแลที่จุดเดียว ข้อมูลอยู่ในโรงงาน");
   [[I.monitor_w, "ไม่ต้องติดตั้งบนคอมพิวเตอร์", "เปิดผ่านเบราว์เซอร์ได้ทันที ทั้งคอม แท็บเล็ต และมือถือ"],
    [I.rotate_w, "อัปเดตที่เซิร์ฟเวอร์เครื่องเดียว", "ทุกเครื่องได้เวอร์ชันใหม่พร้อมกัน แอปมือถือรับหน้าจอใหม่เอง"],
    [I.server_w, "ข้อมูลอยู่ในเครือข่ายโรงงาน", "ไม่ส่งข้อมูลออกนอกบริษัท ใช้งานได้แม้ไม่มีอินเทอร์เน็ต"],
@@ -235,7 +271,7 @@ async function thaiFonts(file, face) {
 
   // ════════ V5 ทำไมไม่ใช้ O365 ════════
   s = pres.addSlide({ masterName: "Content" });
-  head(s, "ทำไมไม่ใช้ Microsoft 365", "เปรียบเทียบสำหรับงานตรวจเช็คเครื่องจักรในโรงงาน");
+  head(s, "ทำไมไม่ใช้ Microsoft 365  ·  WHY NOT MICROSOFT 365", "เปรียบเทียบสำหรับงานตรวจเช็คเครื่องจักรในโรงงาน");
   const ok = (t) => ({ text: "✓ " + t, options: { color: C.accent3, bold: true } });
   const ng = (t) => ({ text: "△ " + t, options: { color: "B45309" } });
   const crit = (t, i) => ({ text: t, options: { bold: true, color: C.text2, fill: { color: i % 2 ? C.background1 : C.background2 } } });
@@ -255,9 +291,9 @@ async function thaiFonts(file, face) {
 
   // ════════ V6 ปิดท้าย ════════
   s = pres.addSlide({ masterName: "Dark" });
-  head(s, "สรุป", "E-Checksheet: ตรวจครบ · รู้เร็ว · แก้ไขได้จริง · ใช้ได้ทุกที่ในโรงงาน");
+  head(s, "สรุป  ·  SUMMARY", "E-Checksheet: ตรวจครบ · รู้เร็ว · แก้ไขได้จริง · ใช้ได้ทุกที่ในโรงงาน");
   [["สาธิต", "สแกน QR → กรอก → ส่ง · หัวหน้าเห็นทันที · แจ้งเตือนและติดตามงานแก้ไข · รายงานพร้อมใช้"],
-   ["ข้อดี", "ข้อมูลถูกต้อง ไม่คีย์ซ้ำ · รู้ปัญหาภายในนาที · เห็นพลังงานเป็นตัวเงิน"],
+   ["ข้อดี", "ข้อมูลถูกต้อง ไม่คีย์ซ้ำ · รู้ปัญหาภายในนาที · ปิดงานแก้ไขได้จริง · รายงานพร้อมตรวจ ISO"],
    ["ความเสี่ยง", "ระบบล่ม ไม่มีสัญญาณ ตรวจไม่จริง — มีมาตรการรองรับอยู่ในระบบแล้ว"],
    ["ทำไม Web App", "ใช้ได้ทุกเครื่อง ดูแลจุดเดียว ข้อมูลอยู่ในโรงงาน เชื่อมระบบเดิม ไม่มีค่าไลเซนส์"]].forEach(([k, t], i) => {
     const y = 2.1 + i * 1.02;
