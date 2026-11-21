@@ -9,5 +9,8 @@
 <div class="card"><strong>องค์ประกอบของตู้ที่เรียบร้อย:</strong> {% set done = (s['checks'] or '').split(',') %}{% for k, v in checks %}{{ '✔' if k in done else '✘' }} {{ v }} · {% endfor %}{% if s['note'] %}<br>หมายเหตุ: {{ s['note'] }}{% endif %}</div>
 {% if req %}<p>ใบขอเบิก: <a href="/requisitions/{{ req['id'] }}">{{ req['number'] }}</a></p>{% elif short and can_request %}
 <form method="post" action="/inspections/{{ s['id'] }}/request"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">ขอเบิกของที่ขาด ({{ short|length }} รายการ)</button></form>{% endif %}
+<p><a href="/inspections/{{ s['id'] }}/print" target="_blank" rel="noopener">พิมพ์ใบผลตรวจ (มีช่องลงนาม)</a></p>
+{% if events %}<div class="card"><strong>ประวัติ:</strong> {% for e in events %}{{ e['at']|th_datetime }} · {{ {'confirmed': 'SV ยืนยัน', 'reopened': 'ส่วนกลางเปิดแก้ไข'}.get(e['kind'], e['kind']) }} โดย {{ e['user_name'] or '' }}{% if e['reason'] %} — {{ e['reason'] }}{% endif %}<br>{% endfor %}</div>{% endif %}
+{% if can_reopen %}<form method="post" action="/inspections/{{ s['id'] }}/reopen"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label>เปิดผลตรวจเพื่อแก้ไข — เหตุผล <input name="reason" maxlength="300" required></label><button type="submit">เปิดผลตรวจ</button></form>{% endif %}
 {% if can_confirm %}<form method="post" action="/inspections/{{ s['id'] }}/confirm"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">หัวหน้า (SV) ยืนยันผลตรวจ</button></form>{% endif %}
 {% endblock %}

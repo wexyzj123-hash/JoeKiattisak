@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 PERMISSIONS = ("store.view", "store.move", "rfq.manage", "items.manage", "users.manage",
-               "inspect.submit", "inspect.confirm", "cabinets.manage", "req.manage", "req.confirm")
+               "inspect.submit", "inspect.confirm", "cabinets.manage", "req.manage", "req.confirm", "settings.manage", "inspect.reopen")
 ROLES = {
     "admin": frozenset(PERMISSIONS),
-    "storekeeper": frozenset({"store.view", "store.move", "rfq.manage", "req.manage", "req.confirm", "inspect.submit"}),
+    "storekeeper": frozenset({"store.view", "store.move", "rfq.manage", "req.manage", "req.confirm", "inspect.submit", "inspect.reopen"}),
     "supervisor": frozenset({"store.view", "inspect.submit", "inspect.confirm", "req.confirm"}),
     "inspector": frozenset({"store.view", "inspect.submit", "req.confirm"}),
     "viewer": frozenset({"store.view"}),

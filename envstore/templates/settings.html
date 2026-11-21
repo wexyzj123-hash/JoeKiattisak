@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block title %}ตั้งค่าระบบ{% endblock %}
+{% block body %}
+<h1>ตั้งค่าระบบ</h1>
+<form method="post" action="/admin/settings"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><div class="card">
+<label>รอบตรวจตู้: ต้องตรวจให้เสร็จภายในวันที่ (1-28 ของเดือน) <input name="inspection_due_day" value="{{ s.inspection_due_day }}" inputmode="numeric" size="3"></label>
+<label>เริ่มเตือนนับสต็อกกลางเมื่อถึงวันที่ (1-28) <input name="count_due_day" value="{{ s.count_due_day }}" inputmode="numeric" size="3"></label>
+<label>ที่อยู่เว็บสำหรับ QR (เช่น http://192.168.1.10:5300 — เว้นว่าง = ใช้ที่อยู่ที่เปิดเข้ามา) <input name="public_url" value="{{ s.public_url }}" maxlength="200"></label>
+<button type="submit">บันทึก</button></div></form>
+{% endblock %}

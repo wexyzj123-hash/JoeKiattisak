@@ -95,15 +95,33 @@ def issue(db, rid: int, qtys: dict, *, user_id) -> list[str]:
             db.execute("UPDATE requisition_lines SET qty_issued = qty_issued + ? WHERE id=?", (qty, ln["id"]))
         if db.execute("SELECT COUNT(*) FROM requisition_lines WHERE requisition_id=? AND qty_issued < qty_needed", (rid,)).fetchone()[0] == 0:
             db.execute("UPDATE requisitions SET status='issued', issued_at=datetime('now','localtime') WHERE id=?", (rid,))
+        db.execute("UPDATE requisitions SET issued_by=? WHERE id=?", (user_id, rid))
     return []
 
 
-def confirm_restock(db, rid: int, user_id) -> list[str]:
+def can_confirm_restock(r, actor) -> bool:
+    """ผู้ยืนยันการเติมของ: แอดมิน / ผู้ตรวจต้นทาง / ผู้ตรวจหรือ SV ของหน่วยงานเดียวกับตู้ — และต้องไม่ใช่คนที่จ่ายของใบนี้ (แยกหน้าที่)"""
+    if actor["role"] == "admin":
+        return True
+    if r["issued_by"] is not None and r["issued_by"] == actor["id"]:
+        return False
+    if r["inspector_id"] is not None and r["inspector_id"] == actor["id"]:
+        return True
+    return actor["role"] in ("inspector", "supervisor") and bool((actor["unit"] or "").strip()) and actor["unit"].strip() == (r["cab_unit"] or "").strip()
+
+
+def confirm_restock(db, rid: int, actor, accept_partial: bool = False) -> list[str]:
+    """actor=None = เรียกจากระบบภายใน (ไม่ตรวจผู้กด); route ส่งผู้ใช้จริงเสมอ"""
     with txn(db):
         r = get(db, rid)
         if r is None or r["status"] not in ("open", "issued"):
             return ["ยืนยันไม่ได้ในสถานะปัจจุบันของใบขอเบิก"]
-        if db.execute("SELECT COALESCE(SUM(qty_issued),0) FROM requisition_lines WHERE requisition_id=?", (rid,)).fetchone()[0] == 0:
+        if actor is not None and not can_confirm_restock(r, actor):
+            return ["คุณยืนยันการเติมของใบนี้ไม่ได้ (ต้องเป็นผู้ตรวจ/หัวหน้าของตู้นี้ และไม่ใช่ผู้จ่ายของ)"]
+        issued, needed = db.execute("SELECT COALESCE(SUM(qty_issued),0), COALESCE(SUM(qty_needed),0) FROM requisition_lines WHERE requisition_id=?", (rid,)).fetchone()
+        if issued == 0:
             return ["ยังไม่มีการจ่ายของ จึงยืนยันการเติมของไม่ได้"]
-        db.execute("UPDATE requisitions SET status='confirmed', confirmed_by=?, confirmed_at=datetime('now','localtime') WHERE id=?", (user_id, rid))
+        if issued < needed and not accept_partial:
+            return ["ยังจ่ายของไม่ครบตามที่ขอ — ถ้ารับทราบว่าส่วนที่ค้างจะไม่ถูกจ่ายในใบนี้ ให้ติ๊ก «รับทราบว่ายังไม่ครบ» แล้วกดยืนยันอีกครั้ง"]
+        db.execute("UPDATE requisitions SET status='confirmed', confirmed_by=?, confirmed_at=datetime('now','localtime') WHERE id=?", (actor["id"] if actor is not None else None, rid))
     return []

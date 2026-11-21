@@ -66,4 +66,4 @@ def issue(rid):
 @permission_required("req.confirm")
 def confirm(rid):
     _exists(rid)
-    return _go(rid, requisitions.confirm_restock(get_db(), rid, g.user["id"]), "ยืนยันว่าเติมของเรียบร้อยแล้ว")
+    return _go(rid, requisitions.confirm_restock(get_db(), rid, g.user, bool(request.form.get("accept_partial"))), "ยืนยันว่าเติมของเรียบร้อยแล้ว")

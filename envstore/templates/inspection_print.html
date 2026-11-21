@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block toggle %}{% endblock %}
+{% block title %}ใบผลตรวจตู้ {{ s['code'] }}{% endblock %}
+{% block body %}
+<h1>รายการตรวจสอบอุปกรณ์ฉุกเฉิน (FM-EN-28)</h1>
+<p>ตู้ <strong>{{ s['code'] }}</strong> {{ s['cab_name'] }} · {{ s['plant'] }} · งวด {{ s['period'] }} · สถานะ {{ {'submitted': 'รอ SV ยืนยัน', 'confirmed': 'SV ยืนยันแล้ว', 'superseded': 'ถูกแทนที่'}[s['status']] }}</p>
+<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%"><tr><th>รายการ</th><th>มาตรฐาน</th><th>นับได้ (สมบูรณ์)</th><th>สภาพ</th><th>ผล</th></tr>
+{% for l in lines %}<tr><td>{{ l['name_th'] }}</td><td>{{ l['required_qty'] }} {{ l['unit'] }}</td><td>{{ l['counted_qty'] }}</td><td>{{ conditions.get(l['condition'], '') }}</td><td>{{ 'ขาด ' ~ (l['required_qty'] - l['counted_qty']) if l['counted_qty'] < l['required_qty'] else 'ครบ' }}</td></tr>{% endfor %}</table>
+{% set done = (s['checks'] or '').split(',') %}<p>องค์ประกอบของตู้: {% for k, v in checks %}{{ '☑' if k in done else '☐' }} {{ v }} &nbsp; {% endfor %}</p>
+{% if s['note'] %}<p>หมายเหตุ: {{ s['note'] }}</p>{% endif %}
+<table style="width:100%;margin-top:40px"><tr><td>ผู้ตรวจ: {{ s['inspector'] or s['inspector_name'] or '' }}<br><br>ลงชื่อ ........................................<br>วันที่ {{ s['submitted_at']|th_date }}</td>
+<td>หัวหน้า (SV) ผู้ยืนยัน: {{ confirmer['name'] if confirmer else '' }}<br><br>ลงชื่อ ........................................<br>วันที่ {{ s['confirmed_at']|th_date if s['confirmed_at'] else '' }}</td></tr></table>
+<style>@media print{.theme-toggle{display:none}}</style>
+{% endblock %}

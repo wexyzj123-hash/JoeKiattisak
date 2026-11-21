@@ -10,5 +10,5 @@
 {% if can_manage and r['status'] == 'open' %}<button type="submit">จ่ายของและตัดสต็อก</button>{% endif %}</form>
 {% if can_manage and r['status'] in ('open', 'issued') %}<form method="post" action="/requisitions/{{ r['id'] }}/pickup"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 <label>นัดวัน-เวลารับของ <input type="datetime-local" name="pickup_at" required></label><button type="submit">บันทึกนัดรับ (แจ้งผู้ตรวจและหัวหน้า)</button></form>{% endif %}
-{% if can_confirm and r['status'] in ('open', 'issued') %}<form method="post" action="/requisitions/{{ r['id'] }}/confirm"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">ยืนยันว่าเติมของเรียบร้อยแล้ว</button></form>{% endif %}
+{% if can_confirm and r['status'] in ('open', 'issued') %}<form method="post" action="/requisitions/{{ r['id'] }}/confirm"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label><input type="checkbox" name="accept_partial" value="1"> รับทราบว่ายังจ่ายไม่ครบ (ใช้เมื่อยืนยันทั้งที่ยังค้าง)</label><button type="submit">ยืนยันว่าเติมของเรียบร้อยแล้ว</button></form>{% endif %}
 {% endblock %}

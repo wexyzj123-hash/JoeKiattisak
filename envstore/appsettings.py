@@ -1,0 +1,41 @@
+"""envstore/appsettings.py — ค่าตั้งที่ผู้ดูแลแก้บนเว็บ (ตาราง app_settings)"""
+from __future__ import annotations
+
+DEFAULTS = {"inspection_due_day": "7", "count_due_day": "25", "public_url": ""}
+
+
+def get(db, key: str) -> str:
+    row = db.execute("SELECT value FROM app_settings WHERE key=?", (key,)).fetchone()
+    return row[0] if row else DEFAULTS.get(key, "")
+
+
+def get_int(db, key: str, lo: int, hi: int) -> int:
+    try:
+        return min(hi, max(lo, int(get(db, key))))
+    except ValueError:
+        return int(DEFAULTS[key])
+
+
+def put(db, key: str, value: str) -> None:
+    db.execute("INSERT INTO app_settings(key, value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+
+
+def validate_and_save(db, form) -> list[str]:
+    from .ledger import ascii_int, txn
+    errors, clean = [], {}
+    for key, lo, hi, label in (("inspection_due_day", 1, 28, "วันสุดท้ายของรอบตรวจ"), ("count_due_day", 1, 28, "วันที่เริ่มเตือนนับสต็อก")):
+        n = ascii_int(form.get(key, ""), 2)
+        if n is None or not lo <= n <= hi:
+            errors.append(f"{label} ต้องเป็นเลข {lo}-{hi}")
+        else:
+            clean[key] = str(n)
+    url = (form.get("public_url") or "").strip()
+    if url and (not url.lower().startswith(("http://", "https://")) or len(url) > 200 or any(c in url for c in " \t\r\n\"'<>")):
+        errors.append("ที่อยู่เว็บสำหรับ QR ต้องขึ้นต้นด้วย http:// หรือ https:// และห้ามมีช่องว่าง")
+    clean["public_url"] = url.rstrip("/")
+    if errors:
+        return errors
+    with txn(db):
+        for k, v in clean.items():
+            put(db, k, v)
+    return []

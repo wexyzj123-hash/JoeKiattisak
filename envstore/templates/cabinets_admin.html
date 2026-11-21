@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}ตู้ฉุกเฉิน · ผู้ดูแล{% endblock %}
 {% block body %}
-<h1>ตู้ฉุกเฉิน</h1>
+<h1>ตู้ฉุกเฉิน</h1><p><a href="/admin/cabinets/qr-sheet" target="_blank" rel="noopener">พิมพ์แผ่น QR ทุกตู้ (งวดนี้)</a></p>
 <div class="card table-wrap"><table><tr><th>รหัส</th><th>ชื่อ</th><th>โรงงาน</th><th>หน่วยงาน</th><th>รายการ</th><th>สถานะ</th><th></th></tr>
 {% for r in rows %}<tr><td>{{ r['code'] }}</td><td>{{ r['name_th'] }}</td><td>{{ r['plant'] }}</td><td>{{ r['unit'] }}</td><td>{{ r['n_items'] }}</td><td>{{ 'ใช้งาน' if r['active'] else 'ปิด' }}</td>
 <td><a href="/admin/cabinets/{{ r['id'] }}">แก้ไข/มาตรฐาน</a> · <a href="/admin/cabinets/{{ r['id'] }}/qr">QR</a></td></tr>

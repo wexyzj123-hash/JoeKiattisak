@@ -50,7 +50,7 @@ def kpis(db, today: date | None = None) -> dict:
     m = matrix(db, cabinets.period_of(today), today=today)
     return {"total": len(m["rows"]), "short": sum(1 for r in m["rows"] if r["short_n"]), "overdue": sum(1 for r in m["rows"] if r["overdue"]),
             "inspected": sum(1 for r in m["rows"] if r["inspection"]),
-            "await_confirm": db.execute("SELECT COUNT(*) FROM inspections WHERE status='submitted'").fetchone()[0],
+            "await_confirm": db.execute("SELECT COUNT(*) FROM inspections s JOIN cabinets c ON c.id=s.cabinet_id WHERE s.status='submitted' AND s.period=? AND c.active=1", (cabinets.period_of(today),)).fetchone()[0],
             "open_req": db.execute("SELECT COUNT(*) FROM requisitions WHERE status='open'").fetchone()[0]}
 
 

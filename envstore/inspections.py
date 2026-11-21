@@ -31,6 +31,9 @@ def submit(db, cabinet_id: int, user_id, counts: dict, conditions: dict, checks,
             if cond not in CONDITIONS:
                 errors.append(f"{s['name_th']}: ต้องระบุสภาพ (ปกติ/ชำรุด/ไม่มีในตู้)")
                 continue
+            if cond == "missing" and n >= s["required_qty"]:
+                errors.append(f"{s['name_th']}: ระบุว่า «ไม่มีในตู้» แต่จำนวนที่นับได้ไม่ต่ำกว่ามาตรฐาน — ตรวจสอบอีกครั้ง")
+                continue
         lines.append((s["item_id"], s["required_qty"], n, cond))
     valid = {k for k, _ in CHECKS}
     ch = [c for c in (checks or []) if c in valid]
@@ -97,7 +100,38 @@ def confirm(db, inspection_id: int, user) -> list[str]:
         if user["role"] != "admin" and s["inspector_id"] is not None and s["inspector_id"] == user["id"]:
             return ["ยืนยันผลตรวจของตัวเองไม่ได้ — ต้องให้หัวหน้าอีกคนในหน่วยงานยืนยัน"]
         db.execute("UPDATE inspections SET status='confirmed', confirmed_by=?, confirmed_at=datetime('now','localtime') WHERE id=?", (user["id"], inspection_id))
+        db.execute("INSERT INTO inspection_events(inspection_id, kind, user_id) VALUES(?,?,?)", (inspection_id, "confirmed", user["id"]))
+        if s["inspector_id"]:
+            notify.push(db, [s["inspector_id"]], f"หัวหน้ายืนยันผลตรวจตู้ {s['code']} แล้ว", f"/inspections/{inspection_id}", f"insp-confirmed-{inspection_id}")
         rid = requisitions.ensure_for_inspection(db, inspection_id, user["id"])
         if rid:
             notify.push(db, notify.roles(db, "storekeeper"), f"ใบขอเบิกใหม่จากตู้ {s['code']}", f"/requisitions/{rid}", f"req-new-{rid}")
     return []
+
+
+def reopen(db, inspection_id: int, user, reason: str) -> list[str]:
+    """ส่วนกลางเปิดผลตรวจที่ SV ยืนยันแล้วกลับเป็น «รอยืนยัน» เพื่อให้ส่งใหม่/ยืนยันใหม่ — ต้องมีเหตุผลและบันทึกประวัติ"""
+    from .perms import can
+    reason = (reason or "").strip()
+    if not can(user, "inspect.reopen"):
+        return ["คุณไม่มีสิทธิ์เปิดผลตรวจที่ยืนยันแล้ว"]
+    if not reason or len(reason) > 300:
+        return ["ต้องระบุเหตุผล (ไม่เกิน 300 ตัวอักษร)"]
+    with txn(db):
+        s = get(db, inspection_id)
+        if s is None or s["status"] != "confirmed":
+            return ["เปิดได้เฉพาะผลตรวจที่ยืนยันแล้ว"]
+        req = db.execute("SELECT r.id, r.status, (SELECT COALESCE(SUM(qty_issued),0) FROM requisition_lines l WHERE l.requisition_id=r.id) AS issued FROM requisitions r WHERE r.inspection_id=?", (inspection_id,)).fetchone()
+        if req and req["issued"] > 0:
+            return ["ใบขอเบิกของผลตรวจนี้จ่ายของไปแล้ว — เปิดผลตรวจไม่ได้"]
+        if req:
+            db.execute("UPDATE requisitions SET status='cancelled' WHERE id=?", (req["id"],))
+        db.execute("UPDATE inspections SET status='submitted', confirmed_by=NULL, confirmed_at=NULL WHERE id=?", (inspection_id,))
+        db.execute("INSERT INTO inspection_events(inspection_id, kind, user_id, reason) VALUES(?,?,?,?)", (inspection_id, "reopened", user["id"], reason))
+        who = ([s["inspector_id"]] if s["inspector_id"] else []) + notify.unit_users(db, s["cab_unit"], "supervisor")
+        notify.push(db, who, f"ส่วนกลางเปิดผลตรวจตู้ {s['code']} เพื่อแก้ไข: {reason[:80]}", f"/inspections/{inspection_id}", f"insp-reopen-{inspection_id}-{user['id']}-{len(reason)}")
+    return []
+
+
+def events(db, inspection_id):
+    return db.execute("SELECT e.*, u.name AS user_name FROM inspection_events e LEFT JOIN users u ON u.id=e.user_id WHERE e.inspection_id=? ORDER BY e.id", (inspection_id,)).fetchall()

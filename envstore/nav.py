@@ -26,7 +26,7 @@ MENU = (
     ("ตู้ฉุกเฉิน", (("แดชบอร์ดตู้", "/cabinets", "overview", "store.view"), ("ตรวจตู้", "/inspections", "clipboard", "store.view"),
                   ("ใบขอเบิก", "/requisitions", "file", "store.view"), ("Control List", "/control-list", "check", "store.view"))),
     ("จัดซื้อ", (("รายการขอราคา", "/rfq", "clipboard", "store.view"),)),
-    ("ผู้ดูแลระบบ", (("รายการอุปกรณ์", "/admin/items", "sliders", "items.manage"), ("ตู้ฉุกเฉิน (ผู้ดูแล)", "/admin/cabinets", "building", "cabinets.manage"), ("ผู้ใช้งาน", "/admin/users", "users", "users.manage"))),
+    ("ผู้ดูแลระบบ", (("รายการอุปกรณ์", "/admin/items", "sliders", "items.manage"), ("ตู้ฉุกเฉิน (ผู้ดูแล)", "/admin/cabinets", "building", "cabinets.manage"), ("ตั้งค่าระบบ", "/admin/settings", "sliders", "settings.manage"), ("ผู้ใช้งาน", "/admin/users", "users", "users.manage"))),
 )
 
 

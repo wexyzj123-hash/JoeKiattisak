@@ -67,6 +67,26 @@ def edit(cid):
     return render_template("cabinet_edit.html", cab=cab, items=items.list_items(db), cur=cur)
 
 
+@bp.route("/admin/cabinets/qr-sheet")
+@permission_required("cabinets.manage")
+def qr_sheet():
+    import qrcode
+    import qrcode.image.svg
+    from .. import appsettings
+    import os
+    db = get_db()
+    period = cabinets.period_of(date.today())
+    configured = appsettings.get(db, "public_url") or os.environ.get("ENVSTORE_URL", "").rstrip("/")
+    base = configured or ((request.host_url or "/").rstrip("/") + (current_app.config.get("URL_PREFIX") or ""))
+    out = []
+    for cab in db.execute("SELECT * FROM cabinets WHERE active=1 ORDER BY code"):
+        url = f"{base}/inspect/{cab['code']}?t={cabinets.qr_token(current_app.config['SECRET_KEY'], cab['code'], period)}"
+        buf = io.BytesIO()
+        qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
+        out.append({"cab": cab, "svg": buf.getvalue().decode("utf-8").split("?>", 1)[-1]})
+    return render_template("cabinet_qr_sheet.html", rows=out, period=period)
+
+
 @bp.route("/admin/cabinets/<int:cid>/qr")
 @permission_required("cabinets.manage")
 def qr(cid):
@@ -78,7 +98,10 @@ def qr(cid):
         abort(404)
     period = cabinets.period_of(date.today())
     token = cabinets.qr_token(current_app.config["SECRET_KEY"], cab["code"], period)
-    base = (request.host_url or "/").rstrip("/") + (current_app.config.get("URL_PREFIX") or "")
+    from .. import appsettings
+    import os
+    configured = appsettings.get(db, "public_url") or os.environ.get("ENVSTORE_URL", "").rstrip("/")
+    base = configured or ((request.host_url or "/").rstrip("/") + (current_app.config.get("URL_PREFIX") or ""))
     url = f"{base}/inspect/{cab['code']}?t={token}"
     buf = io.BytesIO()
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)

@@ -132,6 +132,14 @@ CREATE TABLE IF NOT EXISTS requisition_lines (
     qty_issued INTEGER NOT NULL DEFAULT 0,
     reason TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS inspection_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    inspection_id INTEGER NOT NULL REFERENCES inspections(id),
+    kind TEXT NOT NULL,
+    user_id INTEGER REFERENCES users(id),
+    reason TEXT NOT NULL DEFAULT '',
+    at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
 CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id),
@@ -149,6 +157,8 @@ def ensure_schema(con) -> None:
     cols = {r[1] for r in con.execute("PRAGMA table_info(users)")}
     if "unit" not in cols:
         con.execute("ALTER TABLE users ADD COLUMN unit TEXT NOT NULL DEFAULT ''")
+    if "requisitions" in {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")} and "issued_by" not in {r[1] for r in con.execute("PRAGMA table_info(requisitions)")}:
+        con.execute("ALTER TABLE requisitions ADD COLUMN issued_by INTEGER REFERENCES users(id)")
     if "pw_epoch" not in cols:
         con.execute("ALTER TABLE users ADD COLUMN pw_epoch INTEGER NOT NULL DEFAULT 0")
     from . import items

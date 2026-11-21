@@ -59,7 +59,8 @@ def detail(iid):
     from ..perms import can
     return render_template("inspection_detail.html", s=s, lines=inspections.lines(db, iid), short=inspections.shortages(db, iid), req=req,
                            checks=inspections.CHECKS, conditions=inspections.CONDITIONS, can_confirm=s["status"] == "submitted" and inspections.can_confirm(g.user, s["cab_unit"]),
-                           can_request=s["status"] != "superseded" and can(g.user, "inspect.submit"))
+                           can_request=s["status"] != "superseded" and can(g.user, "inspect.submit"),
+                           can_reopen=s["status"] == "confirmed" and can(g.user, "inspect.reopen"), events=inspections.events(db, iid))
 
 
 @bp.route("/inspections/<int:iid>/confirm", methods=["POST"])
@@ -71,6 +72,28 @@ def confirm(iid):
     if not errors:
         flash("ยืนยันผลตรวจแล้ว — ผลถูกล็อก")
     return redirect(f"/inspections/{iid}")
+
+
+@bp.route("/inspections/<int:iid>/reopen", methods=["POST"])
+@permission_required("inspect.reopen")
+def reopen(iid):
+    errors = inspections.reopen(get_db(), iid, g.user, request.form.get("reason", ""))
+    for e in errors:
+        flash(e)
+    if not errors:
+        flash("เปิดผลตรวจเพื่อแก้ไขแล้ว — ผู้ตรวจส่งใหม่ได้ และ SV ต้องยืนยันอีกครั้ง")
+    return redirect(f"/inspections/{iid}")
+
+
+@bp.route("/inspections/<int:iid>/print")
+@permission_required("store.view")
+def print_sheet(iid):
+    db = get_db()
+    s = inspections.get(db, iid)
+    if s is None:
+        abort(404)
+    return render_template("inspection_print.html", s=s, lines=inspections.lines(db, iid), checks=inspections.CHECKS, conditions=inspections.CONDITIONS,
+                           confirmer=db.execute("SELECT name FROM users WHERE id=?", (s["confirmed_by"],)).fetchone() if s["confirmed_by"] else None)
 
 
 @bp.route("/inspections/<int:iid>/request", methods=["POST"])

@@ -15,7 +15,14 @@ def db(app):
     con.close()
 
 
+def _ok_stock(app):
+    """สโตร์เต็มทุกรายการ — กันแจ้งเตือน «ถึง Min» มาปนในการนับ"""
+    from tests.envstore.helpers import SCENARIO
+    stock(app, {k: 1000 for k in SCENARIO})
+
+
 def _users(app):
+    _ok_stock(app)
     from envstore.accounts import create_user
     con = connect(app.config["DATABASE"])
     ids = {"insp": create_user(con, username="insp1", name="ผู้ตรวจ", password="password123", role="inspector", unit="ผลิต 1"),
@@ -89,3 +96,16 @@ def test_notification_link_is_internal_only(app, db):
     with sv.session_transaction() as s:
         s["uid"] = ids["sv"]
     assert sv.get(f"/notifications/{nid}/go").headers["Location"] == "/notifications"
+
+
+def test_low_stock_and_count_due_reminders_go_to_storekeeper_once(app, db):
+    ids = _users(app)
+    stock(app, {"ผ้าถู": 0})                                    # (สโตร์เต็มทุกรายการจาก _users — ที่นี่ไม่เพิ่มของ) ผ้าถูยังเต็ม 1000
+    from envstore import ledger
+    cloth = db.execute("SELECT id FROM items WHERE name_th LIKE 'ผ้าถู%'").fetchone()[0]
+    ledger.issue(db, cloth, 950)                                 # เหลือ 50 < Min 100
+    n = reminders.run(db, date(2026, 11, 26))
+    assert n >= 2                                                # ถึง Min (สโตร์) + ถึงเวลานับสต็อก (สโตร์+แอดมิน)
+    assert reminders.run(db, date(2026, 11, 26)) == 0
+    titles = [r["title"] for r in db.execute("SELECT title FROM notifications WHERE user_id=?", (ids["store"],))]
+    assert any("ต่ำกว่า Min" in t for t in titles) and any("นับสต็อก" in t for t in titles)
