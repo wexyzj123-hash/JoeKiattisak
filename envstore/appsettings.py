@@ -1,7 +1,7 @@
 """envstore/appsettings.py — ค่าตั้งที่ผู้ดูแลแก้บนเว็บ (ตาราง app_settings)"""
 from __future__ import annotations
 
-DEFAULTS = {"inspection_due_day": "7", "count_due_day": "25", "public_url": "", "audit_pct": "10"}
+DEFAULTS = {"inspection_due_day": "7", "count_due_day": "25", "public_url": "", "audit_pct": "10", "forms_prefill_url": ""}
 
 
 def get(db, key: str) -> str:
@@ -35,6 +35,18 @@ def validate_and_save(db, form) -> list[str]:
             errors.append("สัดส่วนสุ่มตรวจหน้างานต้องเป็นเลข 0-100 (%)")
         else:
             clean["audit_pct"] = str(n)
+    if "forms_prefill_url" in form:
+        fu = (form.get("forms_prefill_url") or "").strip()
+        if fu:
+            from urllib.parse import urlsplit
+            try:
+                host = (urlsplit(fu).hostname or "").lower()
+            except ValueError:
+                host = ""
+            if not (fu.startswith("https://") and host in ("forms.office.com", "forms.microsoft.com", "forms.cloud.microsoft") and "{CAB}" in fu and "{TOKEN}" in fu
+                    and len(fu) <= 800 and not any(c in fu for c in " \t\r\n\"'<>")):
+                errors.append("ลิงก์ Forms ต้องเป็น https ของ forms.office.com / forms.microsoft.com และมี {CAB} กับ {TOKEN} ในตำแหน่งค่าที่เติมล่วงหน้า")
+        clean["forms_prefill_url"] = fu
     url = (form.get("public_url") or "").strip()
     if url and (not url.lower().startswith(("http://", "https://")) or len(url) > 200 or any(c in url for c in " \t\r\n\"'<>")):
         errors.append("ที่อยู่เว็บสำหรับ QR ต้องขึ้นต้นด้วย http:// หรือ https:// และห้ามมีช่องว่าง")

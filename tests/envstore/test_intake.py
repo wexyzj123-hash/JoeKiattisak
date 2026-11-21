@@ -106,11 +106,22 @@ def test_duplicate_external_id_ignored(db, setup):
     assert db.execute("SELECT COUNT(*) FROM intake_rows").fetchone()[0] == 1
 
 
-def test_flood_from_one_employee_held(db, setup):
+def test_flood_from_one_employee_held(app, db, setup):
+    cabs = [setup] + [make_cabinet(app, f"9-C{i}") for i in range(1, 8)]
     outs = []
-    for i in range(8):
-        outs += go(db, raw(db, setup), ext=f"graph:{i}")[0]
+    for i, cid in enumerate(cabs):
+        outs += go(db, raw(db, cid), ext=f"graph:{i}")[0]
     assert outs[:5] == ["accepted"] * 5 and outs[5:] == ["needs_review"] * 3          # เกิน 5 แถวใน 10 นาทีจากรหัสเดียวถูกพัก
+
+
+def test_flood_counts_submission_time_not_fetch_time(app, db, setup):
+    """นำเข้าแบ็กล็อกที่ส่งห่างกันหลายชั่วโมง ไม่ถูกมองว่าส่งถี่"""
+    cabs = [setup] + [make_cabinet(app, f"8-C{i}") for i in range(1, 7)]
+    outs = []
+    for i, cid in enumerate(cabs):
+        t = datetime.now().replace(hour=1 + i, minute=0, second=0, microsecond=0)
+        outs += go(db, raw(db, cid, Created=t.strftime("%Y-%m-%d %H:%M:%S")), ext=f"graph:{i}")[0]
+    assert outs == ["accepted"] * 7
 
 
 def test_confirmed_period_blocks_auto_accept(app, db, setup):
@@ -121,10 +132,10 @@ def test_confirmed_period_blocks_auto_accept(app, db, setup):
     assert res == ["needs_review"] and "ยืนยัน" in status(db, ids[0])["reason"]
 
 
-def test_resubmit_before_confirm_supersedes_like_web(db, setup):
+def test_resubmit_is_held_for_review_then_manual_accept_supersedes(app, db, setup):
     go(db, raw(db, setup), "graph:1")
-    go(db, raw(db, setup, Cnt_EQ_02="10"), "graph:2")
-    assert [r["status"] for r in db.execute("SELECT status FROM inspections ORDER BY id")] == ["superseded", "submitted"]
+    res, ids = go(db, raw(db, setup, Cnt_EQ_02="10"), "graph:2")
+    assert res == ["needs_review"] and "ซ้ำงวด" in status(db, ids[0])["reason"]
 
 
 def test_oversize_payload_rejected_not_processed(db, setup):

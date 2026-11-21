@@ -6,7 +6,7 @@ from datetime import date
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request
 
-from .. import cabinets, items
+from .. import appsettings, cabinets, items
 from ..db import get_db
 from ..ledger import ascii_int
 from ..security import permission_required
@@ -80,11 +80,43 @@ def qr_sheet():
     base = configured or ((request.host_url or "/").rstrip("/") + (current_app.config.get("URL_PREFIX") or ""))
     out = []
     for cab in db.execute("SELECT * FROM cabinets WHERE active=1 ORDER BY code"):
-        url = f"{base}/inspect/{cab['code']}?t={cabinets.qr_token(current_app.config['SECRET_KEY'], cab['code'], period)}"
+        url = f"{base}/inspect/{cab['code']}?t={cabinets.qr_token(current_app.config['SECRET_KEY'], cab['code'], period, cab['qr_epoch'])}"
         buf = io.BytesIO()
         qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
         out.append({"cab": cab, "svg": buf.getvalue().decode("utf-8").split("?>", 1)[-1]})
     return render_template("cabinet_qr_sheet.html", rows=out, period=period)
+
+
+@bp.route("/admin/cabinets/<int:cid>/rotate", methods=["POST"])
+@permission_required("cabinets.manage")
+def rotate(cid):
+    db = get_db()
+    if db.execute("UPDATE cabinets SET qr_epoch = qr_epoch + 1 WHERE id=?", (cid,)).rowcount == 0:
+        abort(404)
+    flash("เปลี่ยนรหัสตู้แล้ว — QR เดิมใช้ไม่ได้ทันที กรุณาพิมพ์ QR ใหม่ติดที่ตู้")
+    return redirect(f"/admin/cabinets/{cid}")
+
+
+@bp.route("/admin/cabinets/forms-qr-sheet")
+@permission_required("cabinets.manage")
+def forms_qr_sheet():
+    import qrcode
+    import qrcode.image.svg
+    from urllib.parse import quote
+    db = get_db()
+    tpl = appsettings.get(db, "forms_prefill_url")
+    if not tpl:
+        flash("ยังไม่ได้ตั้งลิงก์ Microsoft Forms ที่เติมค่าล่วงหน้า (ตั้งที่ ตั้งค่าระบบ)")
+        return redirect("/admin/settings")
+    period = cabinets.period_of(date.today())
+    out = []
+    for cab in db.execute("SELECT * FROM cabinets WHERE active=1 ORDER BY code"):
+        token = cabinets.qr_token(current_app.config["SECRET_KEY"], cab["code"], period, cab["qr_epoch"])
+        url = tpl.replace("{CAB}", quote(cab["code"], safe="")).replace("{TOKEN}", quote(token, safe=""))
+        buf = io.BytesIO()
+        qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
+        out.append({"cab": cab, "svg": buf.getvalue().decode("utf-8").split("?>", 1)[-1], "url": url})
+    return render_template("cabinet_qr_sheet.html", rows=out, period=period, forms=True)
 
 
 @bp.route("/admin/cabinets/<int:cid>/qr")
@@ -97,7 +129,7 @@ def qr(cid):
     if cab is None:
         abort(404)
     period = cabinets.period_of(date.today())
-    token = cabinets.qr_token(current_app.config["SECRET_KEY"], cab["code"], period)
+    token = cabinets.qr_token(current_app.config["SECRET_KEY"], cab["code"], period, cab["qr_epoch"])
     from .. import appsettings
     import os
     configured = appsettings.get(db, "public_url") or os.environ.get("ENVSTORE_URL", "").rstrip("/")

@@ -23,7 +23,7 @@ def _secret() -> str:
 def index():
     db = get_db()
     status = request.args.get("status", "needs_review")
-    if status not in ("needs_review", "accepted", "rejected", "all"):
+    if status not in ("needs_review", "accepted", "rejected", "pending", "all"):
         status = "needs_review"
     q = "SELECT * FROM intake_rows" + ("" if status == "all" else " WHERE status=?") + " ORDER BY id DESC LIMIT 200"
     rows = db.execute(q, () if status == "all" else (status,)).fetchall()
@@ -31,7 +31,10 @@ def index():
     runs = db.execute("SELECT * FROM intake_runs ORDER BY id DESC LIMIT 8").fetchall()
     audits = db.execute("SELECT s.id, s.period, s.submitted_at, s.employee_id, s.inspector_name, c.code FROM inspections s JOIN cabinets c ON c.id=s.cabinet_id "
                         "WHERE s.audit_flag=1 AND s.status<>'superseded' ORDER BY s.id DESC LIMIT 50").fetchall()
-    return render_template("intake.html", rows=rows, status=status, counts=counts, runs=runs, audits=audits, cfg=m365cfg.view(db, _secret()))
+    cfg = m365cfg.view(db, _secret())
+    stale = bool(cfg["configured"] and cfg["enabled"] and not db.execute(
+        "SELECT 1 FROM intake_runs WHERE source='graph' AND status='ok' AND finished_at > datetime('now','localtime','-6 hours')").fetchone())
+    return render_template("intake.html", rows=rows, status=status, counts=counts, runs=runs, audits=audits, cfg=cfg, stale=stale)
 
 
 @bp.route("/intake/pull", methods=["POST"])
@@ -105,7 +108,7 @@ def audit(iid):
 def sharepoint_columns():
     rows = [("EmployeeId", "Single line of text", "รหัสพนักงาน"), ("FullName", "Single line of text", "ชื่อ-นามสกุล"), ("CabinetCode", "Single line of text", "ตู้ที่ตรวจ (เติมจาก QR)"),
             ("QrToken", "Single line of text", "รหัสยืนยันจาก QR (เติมจาก QR)"), ("Checks", "Multiple lines of text", "องค์ประกอบที่เรียบร้อย (คั่นด้วย ;)"),
-            ("Note", "Multiple lines of text", "หมายเหตุ"), ("Created", "Date and time", "เวลาส่ง (Completion time)")]
+            ("Note", "Multiple lines of text", "หมายเหตุ"), ("ResponseId", "Single line of text", "Response ID ของ Forms (ใช้กันซ้ำ)")]
     for it in items.list_items(get_db()):
         code = it["code"].replace("-", "_")
         rows.append((f"Cnt_{code}", "Single line of text", f"จำนวนที่สมบูรณ์: {it['name_th']}"))

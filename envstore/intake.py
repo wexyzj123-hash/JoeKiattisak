@@ -26,6 +26,7 @@ ALIASES = {
     "note": {"note", "หมายเหตุ", "หมายเหตุปัญหาที่พบ"},
     "checks": {"checks", "องค์ประกอบ", "องค์ประกอบมาตรฐาน", "ข้อที่เรียบร้อย"},
     "submitted_at": {"submittedat", "completiontime", "created", "เวลาส่ง", "เวลาที่ส่ง"},
+    "response_id": {"responseid", "รหัสคำตอบ"},
 }
 
 
@@ -36,6 +37,12 @@ def _k(text) -> str:
 def _clip(v) -> str:
     if v is None:
         return ""
+    if isinstance(v, bool):
+        return str(v)
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))                                  # Excel/JSON ส่งเลขเต็มมาเป็น 3.0
+    if isinstance(v, (list, tuple)):
+        return ";".join(str(x).strip() for x in v)[:MAX_FIELD]   # ตัวเลือกหลายข้อจาก SharePoint
     if isinstance(v, (datetime, date)):
         return v.isoformat(sep=" ") if isinstance(v, datetime) else v.isoformat()
     return str(v).strip()[:MAX_FIELD]
@@ -47,7 +54,7 @@ def _short(name: str) -> str:
 
 def normalize(db, raw: dict) -> dict:
     """คอลัมน์/ฟิลด์ที่ได้มา (ชื่อภาษาอังกฤษหรือไทย) → โครงมาตรฐาน; ค่าทั้งหมดยังเป็นข้อความดิบ (ตรวจชนิดทีหลัง)"""
-    n = {"employee_id": "", "name": "", "cabinet_code": "", "qr_token": "", "note": "", "checks": "", "submitted_at": "", "counts": {}, "conditions": {}}
+    n = {"employee_id": "", "name": "", "cabinet_code": "", "qr_token": "", "note": "", "checks": "", "submitted_at": "", "response_id": "", "counts": {}, "conditions": {}}
     its = db.execute("SELECT id, code, name_th FROM items").fetchall()
     by_code = {_k(i["code"]).replace("-", ""): i["id"] for i in its}
     by_short = {_k(_short(i["name_th"])): i["id"] for i in its}
@@ -63,7 +70,7 @@ def normalize(db, raw: dict) -> dict:
             continue
         if kk.startswith("สภาพ"):
             for s, iid in by_short.items():
-                if kk[len("สภาพ"):].startswith(s):
+                if s and kk[len("สภาพ"):].startswith(s):
                     n["conditions"][iid] = v
                     break
             continue
@@ -75,12 +82,16 @@ def normalize(db, raw: dict) -> dict:
 
 
 def _parse_dt(text: str):
-    text = (text or "").strip().replace("Z", "")
+    """เวลาที่ระบุเขตเวลา (Z / +00:00 จาก SharePoint) แปลงเป็นเวลาท้องถิ่นของเซิร์ฟเวอร์; ไม่ระบุเขตเวลา (Excel) ถือเป็นเวลาท้องถิ่นอยู่แล้ว"""
+    text = (text or "").strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
     for f in (None, "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y"):
         try:
-            return datetime.fromisoformat(text) if f is None else datetime.strptime(text, f)
+            dt = datetime.fromisoformat(text) if f is None else datetime.strptime(text, f)
         except ValueError:
             continue
+        return dt.astimezone().replace(tzinfo=None) if dt.tzinfo is not None else dt
     return None
 
 
@@ -88,12 +99,12 @@ def _checks_keys(text: str) -> list[str]:
     parts = [p.strip() for p in re.split(r"[;,\n]", text or "") if p.strip()]
     out = []
     for key, label in inspections.CHECKS:
-        if any(p == key or p in label or label in p for p in parts):
+        if any(p == key or p == label for p in parts):
             out.append(key)
     return out
 
 
-def evaluate(db, n: dict, now: datetime, secret: str):
+def evaluate(db, n: dict, now: datetime, secret: str, external_id: str = ""):
     """คืน (hard, soft, ctx): hard = ข้อมูลไม่ครบ/ผิดโครงสร้าง (ยอมรับด้วยมือไม่ได้), soft = ไม่ผ่านกฎความน่าเชื่อถือ (เจ้าหน้าที่อนุมัติด้วยมือได้)"""
     hard, soft, ctx = [], [], {}
     cab = db.execute("SELECT * FROM cabinets WHERE lower(code)=lower(?) AND active=1", (n["cabinet_code"],)).fetchone() if n["cabinet_code"] else None
@@ -104,7 +115,7 @@ def evaluate(db, n: dict, now: datetime, secret: str):
     if sub is None:
         soft.append("ไม่พบเวลาส่งที่อ่านได้ (ใช้เวลาที่ดึงเข้าระบบ)")
         sub = now
-    ctx.update(cab=cab, sub=sub)
+    ctx.update(cab=cab, sub=sub, external_id=external_id)
     std = cabinets.standard(db, cab["id"])
     counts, conds = {}, {}
     for s in std:
@@ -131,15 +142,18 @@ def evaluate(db, n: dict, now: datetime, secret: str):
     elif ins["unit"] and ins["unit"].strip() != (cab["unit"] or "").strip():
         soft.append("ผู้ตรวจไม่ได้อยู่ในหน่วยงานของตู้นี้")
     ctx["inspector"] = ins
-    if not cabinets.token_ok(secret, cab["code"], n["qr_token"], sub.date()):
+    if not cabinets.token_ok(secret, cab["code"], n["qr_token"], sub.date(), cab["qr_epoch"]):
         soft.append("รหัสยืนยัน QR/รหัสตู้ไม่ถูกต้องหรือหมดอายุ")
     if cabinets.period_of(sub.date()) not in (cabinets.period_of(now.date()), cabinets.prev_period(now.date())):
         soft.append("เวลาส่งอยู่นอกงวดตรวจปัจจุบัน")
-    since = (now - timedelta(minutes=FLOOD_MINUTES)).strftime("%Y-%m-%d %H:%M:%S")
-    if n["employee_id"] and db.execute("SELECT COUNT(*) FROM intake_rows WHERE employee_id=? AND received_at>=?", (n["employee_id"], since)).fetchone()[0] > FLOOD_LIMIT:
-        soft.append("ส่งถี่ผิดปกติจากรหัสพนักงานเดียวกัน")
+    emp = n["employee_id"][:20]
+    lo, hi = (sub - timedelta(minutes=FLOOD_MINUTES)).strftime("%Y-%m-%d %H:%M:%S"), sub.strftime("%Y-%m-%d %H:%M:%S")
+    if emp and db.execute("SELECT COUNT(*) FROM intake_rows WHERE employee_id=? AND submitted_at>=? AND submitted_at<=? AND external_id<>?", (emp, lo, hi, ctx.get("external_id", ""))).fetchone()[0] >= FLOOD_LIMIT:
+        soft.append("ส่งถี่ผิดปกติจากรหัสพนักงานเดียวกัน")                  # นับตามเวลาที่ส่งจริง ไม่ใช่เวลาที่ดึง — แบ็กล็อก/นำเข้าไฟล์ไม่ถูกจับผิด
     if db.execute("SELECT 1 FROM inspections WHERE cabinet_id=? AND period=? AND status='confirmed'", (cab["id"], cabinets.period_of(sub.date()))).fetchone():
         soft.append("งวดนี้ SV ยืนยันผลตรวจของตู้นี้ไปแล้ว")
+    elif db.execute("SELECT 1 FROM inspections WHERE cabinet_id=? AND period=? AND status='submitted'", (cab["id"], cabinets.period_of(sub.date()))).fetchone():
+        soft.append("ซ้ำงวด: ตู้นี้มีผลตรวจที่รอ SV ยืนยันอยู่แล้ว (ยอมรับด้วยมือเพื่อแทนที่ได้)")
     return hard, soft, ctx
 
 
@@ -157,7 +171,6 @@ def _create(db, row, n, ctx, force_by=None) -> tuple[int, list[str]]:
 
 def _review(db, row_id: int, reasons: list[str], code: str) -> None:
     db.execute("UPDATE intake_rows SET status='needs_review', reason=? WHERE id=?", ("; ".join(reasons)[:500], row_id))
-    notify.push(db, notify.roles(db, "storekeeper", "admin"), f"ผลตรวจจาก Forms ตู้ {code or '?'} ค้างรอตัดสิน: {reasons[0][:80]}", "/intake", f"intake-review-{row_id}", teams=True)
 
 
 def process_row(db, row_id: int, secret: str, now: datetime | None = None) -> str:
@@ -171,8 +184,9 @@ def process_row(db, row_id: int, secret: str, now: datetime | None = None) -> st
         except (ValueError, TypeError):
             _review(db, row_id, ["อ่านข้อมูลแถวไม่ได้"], "")
             return "needs_review"
-        db.execute("UPDATE intake_rows SET employee_id=?, cabinet_code=?, submitted_at=? WHERE id=?", (n["employee_id"][:20], n["cabinet_code"][:20], n["submitted_at"][:30] or None, row_id))
-        hard, soft, ctx = evaluate(db, n, now, secret)
+        hard, soft, ctx = evaluate(db, n, now, secret, row["external_id"])
+        norm_sub = ctx["sub"].strftime("%Y-%m-%d %H:%M:%S") if "sub" in ctx else None
+        db.execute("UPDATE intake_rows SET employee_id=?, cabinet_code=?, submitted_at=? WHERE id=?", (n["employee_id"][:20], n["cabinet_code"][:20], norm_sub, row_id))
         if hard or soft:
             _review(db, row_id, hard + soft, n["cabinet_code"])
             return "needs_review"
@@ -182,6 +196,25 @@ def process_row(db, row_id: int, secret: str, now: datetime | None = None) -> st
             return "needs_review"
         db.execute("UPDATE intake_rows SET status='accepted', inspection_id=?, reason='ผ่านกฎยอมรับอัตโนมัติ', decided_at=datetime('now','localtime') WHERE id=?", (iid, row_id))
         return "accepted"
+
+
+def process_pending(db, secret: str, now: datetime | None = None) -> dict:
+    """ประมวลผลทุกแถวที่ยัง pending (รวมที่ค้างจากรอบก่อน); แถวที่ประมวลผลพังย้ายไป needs_review — ไม่ค้างเงียบ"""
+    out = {"accepted": 0, "review": 0}
+    for (rid,) in db.execute("SELECT id FROM intake_rows WHERE status='pending' ORDER BY id").fetchall():
+        try:
+            res = process_row(db, rid, secret, now)
+        except Exception as exc:  # noqa: BLE001
+            with txn(db):
+                db.execute("UPDATE intake_rows SET status='needs_review', reason=? WHERE id=? AND status='pending'", (f"ประมวลผลไม่สำเร็จ ({type(exc).__name__})", rid))
+            res = "needs_review"
+        out["accepted" if res == "accepted" else "review"] += 1
+    return out
+
+
+def _notify_summary(db, run_id: int, review: int, source: str) -> None:
+    if review:
+        notify.push(db, notify.roles(db, "storekeeper", "admin"), f"ผลตรวจจาก Forms/{source} ค้างรอตัดสิน {review} แถว", "/intake", f"intake-review-run-{run_id}", teams=True)
 
 
 def ingest(db, items: list[dict]) -> list[int]:
@@ -209,7 +242,7 @@ def decide_accept(db, row_id: int, user, reason: str, secret: str) -> list[str]:
         if row is None:
             return ["แถวนี้ตัดสินไปแล้วหรือไม่ต้องตัดสิน"]
         n = normalize(db, json.loads(row["payload"]))
-        hard, soft, ctx = evaluate(db, n, datetime.now(), secret)
+        hard, soft, ctx = evaluate(db, n, datetime.now(), secret, row["external_id"])
         if hard:
             return ["ยอมรับไม่ได้ เพราะข้อมูลไม่ครบ/ผิดโครงสร้าง: " + "; ".join(hard)[:200]]
         iid, errors = _create(db, row, n, ctx)
@@ -249,7 +282,16 @@ def _rows_from_file(filename: str, data: bytes) -> tuple[list[dict], list[str]]:
             text = data.decode("utf-8-sig")
         except UnicodeDecodeError:
             return [], ["ไฟล์ CSV ต้องเป็น UTF-8"]
-        rows = list(csv.DictReader(io.StringIO(text)))
+        try:
+            rows = []
+            for r in csv.DictReader(io.StringIO(text)):
+                if len(rows) > MAX_ROWS:
+                    break
+                if len(r) > MAX_COLS:
+                    return [], [f"เกิน {MAX_COLS} คอลัมน์"]
+                rows.append(r)
+        except (csv.Error, ValueError):
+            return [], ["อ่านไฟล์ CSV ไม่ได้ (รูปแบบไม่ถูกต้อง)"]
     elif name.endswith(".xlsx"):
         try:
             z = zipfile.ZipFile(io.BytesIO(data))
@@ -268,7 +310,7 @@ def _rows_from_file(filename: str, data: bytes) -> tuple[list[dict], list[str]]:
                     break
                 if any(c not in (None, "") for c in r):
                     rows.append({h: r[i] if i < len(r) else None for i, h in enumerate(head) if h})
-        except (zipfile.BadZipFile, KeyError, ValueError, OSError, StopIteration):
+        except Exception:  # noqa: BLE001 — ไฟล์ Excel เสีย/โครงสร้างผิดทุกชนิด = แจ้งผู้ใช้ ไม่ใช่ 500
             return [], ["อ่านไฟล์ Excel ไม่ได้ (ต้องเป็น .xlsx ที่ไม่เสียหาย)"]
     else:
         return [], ["รองรับเฉพาะไฟล์ .xlsx หรือ .csv"]
@@ -286,16 +328,15 @@ def import_file(db, filename: str, data: bytes, secret: str):
     items = []
     for r in rows:
         r = {str(k)[:100]: (v if isinstance(v, (str, int, float, datetime, date, type(None))) else str(v)) for k, v in r.items() if k}
-        ident = next((str(v) for k, v in r.items() if _k(k) in ("id", "responseid") and v not in (None, "")), "")
+        rid = next((_clip(v) for k, v in r.items() if _k(k) in ALIASES["response_id"] and v not in (None, "")), "")
         canon = json.dumps(r, ensure_ascii=False, sort_keys=True, default=str)
-        ext = f"excel:{ident}" if ident else "excel:" + hashlib.sha256(canon.encode()).hexdigest()[:20]
+        ext = f"resp:{rid[:60]}" if rid else "excel:" + hashlib.sha256(canon.encode()).hexdigest()[:20]       # ไม่ใช้ «Id» ของ Forms (เริ่มใหม่ต่อฟอร์ม ชนกันได้)
         items.append({"external_id": ext, "source": "excel", "raw": r})
     run = db.execute("INSERT INTO intake_runs(source) VALUES('excel')").lastrowid
     new = ingest(db, items)
     out = {"read": len(items), "new": len(new), "accepted": 0, "review": 0}
-    for rid in new:
-        res = process_row(db, rid, secret)
-        out["accepted" if res == "accepted" else "review"] += 1
+    out.update(process_pending(db, secret))
+    _notify_summary(db, run, out["review"], "ไฟล์")
     db.execute("UPDATE intake_runs SET status='ok', finished_at=datetime('now','localtime'), fetched=?, new_rows=?, accepted=?, review=? WHERE id=?", (out["read"], out["new"], out["accepted"], out["review"], run))
     return out, []
 
@@ -319,12 +360,12 @@ def pull(db, client, secret: str, now: datetime | None = None) -> dict:
             f = it.get("fields") or {}
             raw = dict(f) if isinstance(f, dict) else {}
             raw.setdefault("created", it.get("createdDateTime", ""))
-            batch.append({"external_id": f"graph:{it.get('id')}", "source": "graph", "raw": raw})
+            rid_resp = next((_clip(v) for k, v in raw.items() if _k(k) in ALIASES["response_id"] and v not in (None, "")), "")
+            batch.append({"external_id": f"resp:{rid_resp[:60]}" if rid_resp else f"graph:{it.get('id')}", "source": "graph", "raw": raw})
         new = ingest(db, batch)
         out["new"] = len(new)
-        for rid in new:
-            res = process_row(db, rid, secret, now)
-            out["accepted" if res == "accepted" else "review"] += 1
+        out.update(process_pending(db, secret, now))
+        _notify_summary(db, run, out["review"], "Microsoft 365")
         if new_link:                                                          # เก็บ deltaLink หลังบันทึกแถวครบแล้วเท่านั้น (พังกลางทางรอบหน้าอ่านซ้ำได้ ตารางพักกันซ้ำ)
             appsettings.put(db, "m365.delta_link", new_link)
         status = "ok"
@@ -339,8 +380,8 @@ def pull(db, client, secret: str, now: datetime | None = None) -> dict:
 
 def pull_if_configured(db, secret: str | None = None) -> dict | None:
     from . import m365cfg
-    import os
-    secret = secret or os.environ.get("ENV_SECRET_KEY") or os.environ.get("SSO_SECRET", "")
+    if not secret:
+        return None
     cfg = m365cfg.get(db, secret)
     if not (cfg["enabled"] and m365cfg.configured(cfg)):
         return None

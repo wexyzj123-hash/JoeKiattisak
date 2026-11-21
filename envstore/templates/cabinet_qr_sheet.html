@@ -2,9 +2,9 @@
 {% block toggle %}{% endblock %}
 {% block title %}แผ่น QR ตู้ทั้งหมด งวด {{ period }}{% endblock %}
 {% block body %}
-<h1>แผ่น QR ติดตู้ — งวด {{ period }}</h1><p class="muted">พิมพ์ติดที่ตู้ทุกเดือน (รหัสเปลี่ยนทุกงวด) · <a href="/admin/cabinets">กลับ</a></p>
+<h1>{{ 'แผ่น QR ลิงก์ Microsoft Forms (เติมตู้+รหัสให้แล้ว)' if forms else 'แผ่น QR ติดตู้' }} — งวด {{ period }}</h1><p class="muted">พิมพ์ติดที่ตู้ทุกเดือน (รหัสเปลี่ยนทุกงวด) · <a href="/admin/cabinets">กลับ</a></p>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px">
-{% for r in rows %}<div style="border:1px solid #888;border-radius:8px;padding:10px;text-align:center;break-inside:avoid"><div style="max-width:180px;margin:0 auto;background:#fff;padding:6px">{{ r.svg|safe }}</div><strong>{{ r.cab['code'] }}</strong><br>{{ r.cab['name_th'] }}<br><small>{{ r.cab['plant'] }} · {{ period }}</small></div>
+{% for r in rows %}<div style="border:1px solid #888;border-radius:8px;padding:10px;text-align:center;break-inside:avoid"><div style="max-width:180px;margin:0 auto;background:#fff;padding:6px">{{ r.svg|safe }}</div><strong>{{ r.cab['code'] }}</strong><br>{{ r.cab['name_th'] }}<br><small>{{ r.cab['plant'] }} · {{ period }}</small>{% if r.url %}<br><small style="word-break:break-all;font-size:9px">{{ r.url }}</small>{% endif %}</div>
 {% else %}<p class="muted">ยังไม่มีตู้</p>{% endfor %}</div>
 <style>@media print{.theme-toggle{display:none}}</style>
 {% endblock %}

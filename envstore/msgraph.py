@@ -108,7 +108,7 @@ class GraphClient:
         items, link = [], None
         for _ in range(MAX_PAGES):
             page = self._get(url)
-            items += [i for i in page.get("value", []) if isinstance(i, dict) and "@removed" not in i]
+            items += [i for i in page.get("value", []) if isinstance(i, dict) and "@removed" not in i and "deleted" not in i]
             nxt = page.get("@odata.nextLink")
             if not nxt:
                 link = page.get("@odata.deltaLink")
@@ -122,6 +122,12 @@ class GraphClient:
             raise GraphError("bad_host")
         for it in items:                                                      # delta บางครั้งไม่แนบ fields — ดึงทีละรายการ
             if "fields" not in it and it.get("id"):
-                one = self._get(f"{base}/items/{urllib.parse.quote(str(it['id']), safe='')}?$expand=fields")
+                try:
+                    one = self._get(f"{base}/items/{urllib.parse.quote(str(it['id']), safe='')}?$expand=fields")
+                except GraphError as exc:
+                    if exc.status == 404:                                         # ถูกลบระหว่างทาง — ข้าม ไม่ให้ทั้งรอบล้ม
+                        it["_skip"] = True
+                        continue
+                    raise
                 it["fields"] = one.get("fields", {})
-        return items, link
+        return [i for i in items if not i.get("_skip")], link

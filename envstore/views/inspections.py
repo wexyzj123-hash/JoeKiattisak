@@ -21,7 +21,7 @@ def inspect(code):
     if cab is None:
         abort(404)
     token = request.values.get("t", "")
-    if not cabinets.token_ok(current_app.config["SECRET_KEY"], cab["code"], token, date.today()):
+    if not cabinets.token_ok(current_app.config["SECRET_KEY"], cab["code"], token, date.today(), cab["qr_epoch"]):
         return render_template("inspect_denied.html", cab=cab), 403
     std = cabinets.standard(db, cab["id"])
     if request.method == "POST":

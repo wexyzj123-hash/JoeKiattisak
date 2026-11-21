@@ -25,6 +25,10 @@ def teams_ok(url: str) -> bool:
         return False
 
 
+def _clean(text: str) -> str:
+    return " ".join(str(text).replace("\r", " ").replace("\n", " ").split())
+
+
 def _base_url(db, env) -> str:
     from . import appsettings
     return appsettings.get(db, "public_url") or env.get("ENVSTORE_URL", "").rstrip("/")
@@ -32,14 +36,16 @@ def _base_url(db, env) -> str:
 
 def _http_post(url: str, payload: dict, timeout: float = 10.0) -> None:
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context()) as r:        # noqa: S310 — https + โดเมนที่อนุญาตตรวจแล้ว
+    from .msgraph import _NoRedirect
+    opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))      # ไม่ตามการเปลี่ยนเส้นทางไปโฮสต์อื่น
+    with opener.open(req, timeout=timeout) as r:                                                       # noqa: S310 — https + โดเมนที่อนุญาตตรวจแล้ว
         if r.status >= 300:
             raise RuntimeError(f"HTTP {r.status}")
 
 
 def _send_mail(env, to: str, subject: str, body: str, smtp_cls=smtplib.SMTP, smtp_ssl_cls=smtplib.SMTP_SSL) -> None:
     msg = EmailMessage()
-    msg["From"], msg["To"], msg["Subject"] = env.get("SMTP_FROM") or env.get("SMTP_USER", ""), to, subject
+    msg["From"], msg["To"], msg["Subject"] = env.get("SMTP_FROM") or env.get("SMTP_USER", ""), _clean(to), _clean(subject)
     msg.set_content(body)
     port = int(env.get("SMTP_PORT") or 25)
     mode = (env.get("SMTP_TLS") or "").lower()
@@ -56,21 +62,19 @@ def deliver_pending(db, env=None, *, limit: int = 50, mail=_send_mail, post=_htt
     env = os.environ if env is None else env
     stats = {"sent": 0, "failed": 0, "skipped": 0}
     base = _base_url(db, env)
-    rows = db.execute("SELECT * FROM outbox WHERE status='pending' ORDER BY id LIMIT ?", (limit,)).fetchall()
+    channels = [c for c, ok in (("email", bool(env.get("SMTP_HOST"))), ("teams", bool(env.get("TEAMS_WEBHOOK_URL")))) if ok]
+    stats["skipped"] = db.execute("SELECT COUNT(*) FROM outbox WHERE status='pending'" + (f" AND channel NOT IN ({','.join('?' for _ in channels)})" if channels else ""), channels).fetchone()[0]
+    if not channels:
+        return stats
+    rows = db.execute(f"SELECT * FROM outbox WHERE status='pending' AND channel IN ({','.join('?' for _ in channels)}) ORDER BY id LIMIT ?", (*channels, limit)).fetchall()
     for r in rows:
         link = (base + r["body"]) if base and r["body"].startswith("/") else r["body"]
         text = f"{r['subject']}\n{link}".strip()
         try:
             if r["channel"] == "email":
-                if not env.get("SMTP_HOST"):
-                    stats["skipped"] += 1
-                    continue
-                mail(env, r["target"], f"[Environment Store] {r['subject']}", text)
+                mail(env, r["target"], _clean(f"[Environment Store] {r['subject']}"), text)
             else:
                 url = env.get("TEAMS_WEBHOOK_URL", "")
-                if not url:
-                    stats["skipped"] += 1
-                    continue
                 if not teams_ok(url):
                     raise ValueError("TEAMS_WEBHOOK_URL ไม่ใช่โดเมนของ Microsoft (https เท่านั้น)")
                 post(url, {"text": text})

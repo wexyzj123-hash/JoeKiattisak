@@ -9,5 +9,6 @@
 <div class="card table-wrap"><table><tr><th>รายการ</th><th>หน่วย</th><th>จำนวนมาตรฐาน</th></tr>
 {% for it in items %}<tr><td>{{ it['name_th'] }}</td><td>{{ it['unit'] }}</td><td><input name="req_{{ it['id'] }}" value="{{ cur.get(it['id'], '') }}" inputmode="numeric" size="7" aria-label="จำนวนมาตรฐาน {{ it['name_th'] }}"></td></tr>{% endfor %}</table></div>
 <button type="submit">บันทึก</button></form>
+<form method="post" action="/admin/cabinets/{{ cab['id'] }}/rotate" onsubmit="return confirm('เปลี่ยนรหัสตู้? QR เดิมจะใช้ไม่ได้ทันที')"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">เปลี่ยนรหัสตู้ (เมื่อ QR รั่ว)</button></form>
 <p><a href="/admin/cabinets">← ตู้ทั้งหมด</a> · <a href="/admin/cabinets/{{ cab['id'] }}/qr">QR ของตู้นี้</a></p>
 {% endblock %}

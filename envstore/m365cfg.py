@@ -52,6 +52,7 @@ def save(db, form, secret_key: str) -> list[str]:
     if errors:
         return errors
     with txn(db):
+        changed = any(appsettings.get(db, _k(f)) != g(f) for f in ("tenant_id", "site_id", "list_id", "client_id"))
         for f in FIELDS:
             appsettings.put(db, _k(f), g(f))
         if form.get("clear_secret"):
@@ -59,7 +60,8 @@ def save(db, form, secret_key: str) -> list[str]:
         elif secret:
             appsettings.put(db, _k("client_secret"), secretbox.encrypt(secret, secret_key, PURPOSE))
         appsettings.put(db, _k("enabled"), "1" if form.get("enabled") else "0")
-        appsettings.put(db, _k("delta_link"), "")                      # เปลี่ยนไซต์/รายการ = เริ่มอ่านใหม่ทั้งหมด
+        if changed:
+            appsettings.put(db, _k("delta_link"), "")                  # เปลี่ยนไซต์/รายการ/แอป = เริ่มอ่านใหม่ทั้งหมด
     return []
 
 

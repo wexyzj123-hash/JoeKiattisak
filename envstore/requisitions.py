@@ -19,11 +19,19 @@ def _number(db, today=None) -> str:
 
 def ensure_for_inspection(db, inspection_id: int, user_id):
     with txn(db):
-        row = db.execute("SELECT id FROM requisitions WHERE inspection_id=?", (inspection_id,)).fetchone()
-        if row:
-            return row[0]
+        row = db.execute("SELECT id, status FROM requisitions WHERE inspection_id=?", (inspection_id,)).fetchone()
         s = inspections.get(db, inspection_id)
         short = inspections.shortages(db, inspection_id)
+        if row and row["status"] != "cancelled":
+            return row[0]
+        if row:                                                               # ถูกยกเลิกตอนส่วนกลางเปิดผลตรวจ → ยืนยันใหม่ = เปิดใบเดิมใหม่ตามผลล่าสุด
+            if s is None or s["status"] == "superseded" or not short:
+                return None
+            db.execute("DELETE FROM requisition_lines WHERE requisition_id=?", (row["id"],))
+            for x in short:
+                db.execute("INSERT INTO requisition_lines(requisition_id, item_id, qty_needed, reason) VALUES(?,?,?,?)", (row["id"], x["item_id"], x["qty"], x["reason"]))
+            db.execute("UPDATE requisitions SET status='open', issued_at=NULL, issued_by=NULL, pickup_at=NULL WHERE id=?", (row["id"],))
+            return row["id"]
         if s is None or s["status"] == "superseded" or not short:
             return None
         rid = db.execute("INSERT INTO requisitions(number, cabinet_id, inspection_id) VALUES(?,?,?)", (_number(db), s["cabinet_id"], inspection_id)).lastrowid

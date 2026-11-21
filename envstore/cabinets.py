@@ -20,15 +20,17 @@ def prev_period(d: date) -> str:
     return f"{d.year - 1}-12" if d.month == 1 else f"{d.year}-{d.month - 1:02d}"
 
 
-def qr_token(secret: str, code: str, period: str) -> str:
-    return hmac.new(str(secret).encode(), f"{code.lower()}|{period}".encode(), hashlib.sha256).hexdigest()[:12]
+def qr_token(secret: str, code: str, period: str, epoch: int = 0) -> str:
+    """โทเคน QR ต่อตู้ต่องวด; epoch เพิ่มเมื่อรหัสรั่ว (ผู้ดูแลกด «เปลี่ยนรหัสตู้») → โทเคนเดิมใช้ไม่ได้ทันทีโดยไม่กระทบตู้อื่น"""
+    msg = f"{code.lower()}|{period}" + (f"|{int(epoch)}" if epoch else "")
+    return hmac.new(str(secret).encode(), msg.encode(), hashlib.sha256).hexdigest()[:12]
 
 
-def token_ok(secret: str, code: str, token: str, today: date) -> bool:
+def token_ok(secret: str, code: str, token: str, today: date, epoch: int = 0) -> bool:
     token = token or ""
     if not token.isascii():
         return False
-    return any(hmac.compare_digest(token, qr_token(secret, code, p)) for p in (period_of(today), prev_period(today)))
+    return any(hmac.compare_digest(token, qr_token(secret, code, p, epoch)) for p in (period_of(today), prev_period(today)))
 
 
 def create(db, code: str, name: str, plant: str, unit: str, copy_from=None):

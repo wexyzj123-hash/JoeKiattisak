@@ -23,6 +23,8 @@ def create_app(test_config: dict | None = None) -> Flask:
         SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
     )
     app.config.setdefault("URL_PREFIX", os.environ.get("ENV_PREFIX", ""))
+    if app.config.get("MAX_CONTENT_LENGTH") is None:                         # Flask ตั้งคีย์นี้เป็น None ไว้แล้ว
+        app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024                   # กันผู้ที่ยังไม่ล็อกอินส่งเนื้อหาใหญ่เกิน (ไฟล์นำเข้าไม่เกิน 2 MB)
     if test_config:
         app.config.update(test_config)
     if not app.config.get("SECRET_KEY"):
