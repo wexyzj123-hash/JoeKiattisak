@@ -154,6 +154,41 @@ CREATE TABLE IF NOT EXISTS outbox (
     sent_at TEXT,
     UNIQUE (channel, dedupe_key, target)
 );
+CREATE TABLE IF NOT EXISTS inspectors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_id TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    name TEXT NOT NULL,
+    unit TEXT NOT NULL DEFAULT '',
+    active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS intake_rows (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    external_id TEXT NOT NULL UNIQUE,
+    source TEXT NOT NULL CHECK (source IN ('graph','excel')),
+    payload TEXT NOT NULL,
+    received_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    submitted_at TEXT,
+    employee_id TEXT NOT NULL DEFAULT '',
+    cabinet_code TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','needs_review','rejected')),
+    reason TEXT NOT NULL DEFAULT '',
+    inspection_id INTEGER REFERENCES inspections(id),
+    decided_by INTEGER REFERENCES users(id),
+    decided_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_intake_status ON intake_rows(status);
+CREATE TABLE IF NOT EXISTS intake_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source TEXT NOT NULL,
+    started_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    finished_at TEXT,
+    status TEXT NOT NULL DEFAULT 'running',
+    fetched INTEGER NOT NULL DEFAULT 0,
+    new_rows INTEGER NOT NULL DEFAULT 0,
+    accepted INTEGER NOT NULL DEFAULT 0,
+    review INTEGER NOT NULL DEFAULT 0,
+    error TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id),
@@ -175,6 +210,10 @@ def ensure_schema(con) -> None:
         con.execute("ALTER TABLE requisitions ADD COLUMN issued_by INTEGER REFERENCES users(id)")
     if "email" not in cols:
         con.execute("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+    icols = {r[1] for r in con.execute("PRAGMA table_info(inspections)")}
+    for col, ddl in (("source", "TEXT NOT NULL DEFAULT 'web'"), ("employee_id", "TEXT NOT NULL DEFAULT ''"), ("inspector_name", "TEXT NOT NULL DEFAULT ''"), ("audit_flag", "INTEGER NOT NULL DEFAULT 0")):
+        if col not in icols:
+            con.execute(f"ALTER TABLE inspections ADD COLUMN {col} {ddl}")
     if "pw_epoch" not in cols:
         con.execute("ALTER TABLE users ADD COLUMN pw_epoch INTEGER NOT NULL DEFAULT 0")
     from . import items

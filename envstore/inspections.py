@@ -11,7 +11,8 @@ CHECKS = (("sign", "ป้ายบ่งชี้ชัดเจน"), ("phone"
 CONDITIONS = {"ok": "ปกติ", "damaged": "ชำรุด", "missing": "ไม่มีในตู้"}
 
 
-def submit(db, cabinet_id: int, user_id, counts: dict, conditions: dict, checks, note: str, today: date | None = None):
+def submit(db, cabinet_id: int, user_id, counts: dict, conditions: dict, checks, note: str, today: date | None = None, *,
+           source: str = "web", employee_id: str = "", inspector_name: str = "", submitted_at: str | None = None, audit_flag: int = 0):
     today = today or date.today()
     cab = db.execute("SELECT * FROM cabinets WHERE id=? AND active=1", (cabinet_id,)).fetchone()
     if cab is None:
@@ -53,8 +54,9 @@ def submit(db, cabinet_id: int, user_id, counts: dict, conditions: dict, checks,
         for r in old:
             db.execute("UPDATE requisitions SET status='cancelled' WHERE id=? AND status='open'", (r["id"],))
         db.execute("UPDATE inspections SET status='superseded' WHERE cabinet_id=? AND period=? AND status='submitted'", (cabinet_id, period))
-        iid = db.execute("INSERT INTO inspections(cabinet_id, period, inspector_id, checks, note) VALUES(?,?,?,?,?)",
-                         (cabinet_id, period, user_id, ",".join(ch), note)).lastrowid
+        iid = db.execute("INSERT INTO inspections(cabinet_id, period, inspector_id, checks, note, source, employee_id, inspector_name, audit_flag, submitted_at) "
+                         "VALUES(?,?,?,?,?,?,?,?,?,COALESCE(?, datetime('now','localtime')))",
+                         (cabinet_id, period, user_id, ",".join(ch), note, source, employee_id[:20], inspector_name[:100], audit_flag, submitted_at)).lastrowid
         for item_id, req, n, cond in lines:
             db.execute("INSERT INTO inspection_lines(inspection_id, item_id, required_qty, counted_qty, condition) VALUES(?,?,?,?,?)", (iid, item_id, req, n, cond))
         notify.push(db, notify.unit_users(db, cab["unit"], "supervisor"), f"ผลตรวจตู้ {cab['code']} รอยืนยัน", f"/inspections/{iid}", f"insp-submitted-{iid}")
@@ -75,7 +77,7 @@ def shortages(db, inspection_id) -> list[dict]:
 
 
 def get(db, inspection_id):
-    return db.execute("SELECT s.*, c.code, c.name_th AS cab_name, c.unit AS cab_unit, c.plant, u.name AS inspector FROM inspections s "
+    return db.execute("SELECT s.*, c.code, c.name_th AS cab_name, c.unit AS cab_unit, c.plant, COALESCE(u.name, s.inspector_name) AS inspector FROM inspections s "
                       "JOIN cabinets c ON c.id=s.cabinet_id LEFT JOIN users u ON u.id=s.inspector_id WHERE s.id=?", (inspection_id,)).fetchone()
 
 
@@ -135,3 +137,16 @@ def reopen(db, inspection_id: int, user, reason: str) -> list[str]:
 
 def events(db, inspection_id):
     return db.execute("SELECT e.*, u.name AS user_name FROM inspection_events e LEFT JOIN users u ON u.id=e.user_id WHERE e.inspection_id=? ORDER BY e.id", (inspection_id,)).fetchall()
+
+
+def audit_done(db, inspection_id: int, user, result: str) -> list[str]:
+    """บันทึกผลสุ่มตรวจหน้างาน (เทียบกับที่ผู้ตรวจรายงานผ่าน Forms)"""
+    result = (result or "").strip()
+    if not result or len(result) > 300:
+        return ["ต้องบันทึกผลการตรวจหน้างาน (ไม่เกิน 300 ตัวอักษร)"]
+    with txn(db):
+        cur = db.execute("UPDATE inspections SET audit_flag=2 WHERE id=? AND audit_flag=1", (inspection_id,))
+        if cur.rowcount == 0:
+            return ["ผลตรวจนี้ไม่อยู่ในรายการรอสุ่มตรวจ"]
+        db.execute("INSERT INTO inspection_events(inspection_id, kind, user_id, reason) VALUES(?,?,?,?)", (inspection_id, "audited", user["id"], result))
+    return []

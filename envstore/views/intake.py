@@ -1,0 +1,188 @@
+"""envstore/views/intake.py — ตารางพักผลตรวจจาก Forms, ทะเบียนผู้มีสิทธิ์ตรวจ, ตั้งค่า Microsoft 365"""
+from __future__ import annotations
+
+import csv
+import io
+
+from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request
+
+from .. import appsettings, inspections, inspectors, intake, items, m365cfg
+from ..db import get_db
+from ..ledger import ascii_int
+from ..security import permission_required
+
+bp = Blueprint("intake", __name__)
+
+
+def _secret() -> str:
+    return current_app.config["SECRET_KEY"]
+
+
+@bp.route("/intake")
+@permission_required("intake.manage")
+def index():
+    db = get_db()
+    status = request.args.get("status", "needs_review")
+    if status not in ("needs_review", "accepted", "rejected", "all"):
+        status = "needs_review"
+    q = "SELECT * FROM intake_rows" + ("" if status == "all" else " WHERE status=?") + " ORDER BY id DESC LIMIT 200"
+    rows = db.execute(q, () if status == "all" else (status,)).fetchall()
+    counts = {r[0]: r[1] for r in db.execute("SELECT status, COUNT(*) FROM intake_rows GROUP BY status")}
+    runs = db.execute("SELECT * FROM intake_runs ORDER BY id DESC LIMIT 8").fetchall()
+    audits = db.execute("SELECT s.id, s.period, s.submitted_at, s.employee_id, s.inspector_name, c.code FROM inspections s JOIN cabinets c ON c.id=s.cabinet_id "
+                        "WHERE s.audit_flag=1 AND s.status<>'superseded' ORDER BY s.id DESC LIMIT 50").fetchall()
+    return render_template("intake.html", rows=rows, status=status, counts=counts, runs=runs, audits=audits, cfg=m365cfg.view(db, _secret()))
+
+
+@bp.route("/intake/pull", methods=["POST"])
+@permission_required("intake.manage")
+def pull_now():
+    db = get_db()
+    cfg = m365cfg.get(db, _secret())
+    if not m365cfg.configured(cfg):
+        flash("ยังไม่ได้ตั้งค่าการเชื่อม Microsoft 365 (ผู้ดูแลระบบตั้งที่ เชื่อม Microsoft 365)")
+        return redirect("/intake")
+    res = intake.pull(db, m365cfg.build_client(db, _secret()), _secret())
+    flash(f"ดึงแล้ว: อ่าน {res['fetched']} · ใหม่ {res['new']} · ยอมรับอัตโนมัติ {res['accepted']} · ค้างตัดสิน {res['review']}" if res["status"] == "ok" else f"ดึงไม่สำเร็จ ({res['error']}) — ดูรายละเอียดในประวัติการดึง")
+    return redirect("/intake")
+
+
+@bp.route("/intake/upload", methods=["POST"])
+@permission_required("intake.manage")
+def upload():
+    f = request.files.get("file")
+    if f is None or not f.filename:
+        flash("กรุณาเลือกไฟล์")
+        return redirect("/intake")
+    data = f.stream.read(intake.MAX_FILE + 1)
+    out, errors = intake.import_file(get_db(), f.filename, data, _secret())
+    for e in errors:
+        flash(e)
+    if not errors:
+        flash(f"นำเข้าแล้ว: อ่าน {out['read']} · ใหม่ {out['new']} · ยอมรับอัตโนมัติ {out['accepted']} · ค้างตัดสิน {out['review']}")
+    return redirect("/intake")
+
+
+@bp.route("/intake/<int:rid>/<action>", methods=["POST"])
+@permission_required("intake.manage")
+def decide(rid, action):
+    db = get_db()
+    if action == "accept":
+        errors = intake.decide_accept(db, rid, g.user, request.form.get("reason", ""), _secret())
+    elif action == "reject":
+        errors = intake.decide_reject(db, rid, g.user, request.form.get("reason", ""))
+    else:
+        abort(404)
+    for e in errors:
+        flash(e)
+    if not errors:
+        flash("บันทึกการตัดสินแล้ว")
+    return redirect("/intake")
+
+
+@bp.route("/intake/<int:rid>")
+@permission_required("intake.manage")
+def row_detail(rid):
+    row = get_db().execute("SELECT * FROM intake_rows WHERE id=?", (rid,)).fetchone()
+    if row is None:
+        abort(404)
+    return render_template("intake_row.html", row=row, payload=row["payload"][:5000])
+
+
+@bp.route("/inspections/<int:iid>/audit", methods=["POST"])
+@permission_required("intake.manage")
+def audit(iid):
+    errors = inspections.audit_done(get_db(), iid, g.user, request.form.get("result", ""))
+    for e in errors:
+        flash(e)
+    if not errors:
+        flash("บันทึกผลสุ่มตรวจหน้างานแล้ว")
+    return redirect("/intake")
+
+
+@bp.route("/intake/sharepoint-columns.csv")
+@permission_required("intake.manage")
+def sharepoint_columns():
+    rows = [("EmployeeId", "Single line of text", "รหัสพนักงาน"), ("FullName", "Single line of text", "ชื่อ-นามสกุล"), ("CabinetCode", "Single line of text", "ตู้ที่ตรวจ (เติมจาก QR)"),
+            ("QrToken", "Single line of text", "รหัสยืนยันจาก QR (เติมจาก QR)"), ("Checks", "Multiple lines of text", "องค์ประกอบที่เรียบร้อย (คั่นด้วย ;)"),
+            ("Note", "Multiple lines of text", "หมายเหตุ"), ("Created", "Date and time", "เวลาส่ง (Completion time)")]
+    for it in items.list_items(get_db()):
+        code = it["code"].replace("-", "_")
+        rows.append((f"Cnt_{code}", "Single line of text", f"จำนวนที่สมบูรณ์: {it['name_th']}"))
+        if not it["consumable"]:
+            rows.append((f"Cond_{code}", "Single line of text", f"สภาพ (ปกติ/ชำรุด/ไม่มีในตู้): {it['name_th']}"))
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["SharePoint column (internal name)", "Type", "Forms question"])
+    w.writerows(rows)
+    return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="sharepoint-columns.csv"'})
+
+
+# ---------- ทะเบียนผู้มีสิทธิ์ตรวจ ----------
+@bp.route("/admin/inspectors")
+@permission_required("intake.manage")
+def inspectors_index():
+    return render_template("inspectors.html", rows=get_db().execute("SELECT * FROM inspectors ORDER BY employee_id").fetchall())
+
+
+@bp.route("/admin/inspectors", methods=["POST"])
+@permission_required("intake.manage")
+def inspectors_save():
+    db, f = get_db(), request.form
+    err = inspectors.upsert(db, f.get("employee_id"), f.get("name"), f.get("unit"), 1 if f.get("active", "1") == "1" else 0)
+    flash(err or "บันทึกแล้ว")
+    return redirect("/admin/inspectors")
+
+
+@bp.route("/admin/inspectors/import", methods=["POST"])
+@permission_required("intake.manage")
+def inspectors_import():
+    f = request.files.get("file")
+    if f is None or not f.filename:
+        flash("กรุณาเลือกไฟล์ CSV")
+        return redirect("/admin/inspectors")
+    n, errors = inspectors.import_csv(get_db(), f.stream.read(1_000_001))
+    for e in errors:
+        flash(e)
+    if not errors:
+        flash(f"นำเข้า {n} รายการแล้ว")
+    return redirect("/admin/inspectors")
+
+
+@bp.route("/admin/inspectors/<int:iid>/toggle", methods=["POST"])
+@permission_required("intake.manage")
+def inspectors_toggle(iid):
+    get_db().execute("UPDATE inspectors SET active = 1 - active WHERE id=?", (iid,))
+    return redirect("/admin/inspectors")
+
+
+# ---------- ตั้งค่า Microsoft 365 ----------
+@bp.route("/admin/m365", methods=["GET", "POST"])
+@permission_required("m365.manage")
+def m365():
+    db = get_db()
+    if request.method == "POST":
+        errors = m365cfg.save(db, request.form, _secret())
+        for e in errors:
+            flash(e)
+        if not errors:
+            flash("บันทึกแล้ว (ความลับไม่แสดงกลับ)")
+        return redirect("/admin/m365")
+    return render_template("m365.html", c=m365cfg.view(db, _secret()))
+
+
+@bp.route("/admin/m365/test", methods=["POST"])
+@permission_required("m365.manage")
+def m365_test():
+    db = get_db()
+    cfg = m365cfg.get(db, _secret())
+    if not m365cfg.configured(cfg):
+        flash("ยังกรอกค่าไม่ครบ")
+        return redirect("/admin/m365")
+    from ..msgraph import GraphError
+    try:
+        m365cfg.build_client(db, _secret()).token(force=True)
+        flash("ขอ token จาก Microsoft สำเร็จ — Tenant/Client ID/Secret ถูกต้อง (ยังไม่ได้ทดสอบสิทธิ์อ่านไซต์: กด «ดึงทันที» ที่หน้า ตารางพัก)")
+    except GraphError as exc:
+        flash(f"ขอ token ไม่สำเร็จ ({exc.kind} {exc.status}) — ตรวจ Tenant/Client ID/Secret และไฟร์วอลล์ขาออก")
+    return redirect("/admin/m365")

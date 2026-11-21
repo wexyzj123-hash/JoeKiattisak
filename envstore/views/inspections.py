@@ -41,7 +41,7 @@ def inspect(code):
 @bp.route("/inspections")
 @permission_required("store.view")
 def index():
-    rows = get_db().execute("SELECT s.*, c.code, c.name_th AS cab_name, u.name AS inspector, "
+    rows = get_db().execute("SELECT s.*, c.code, c.name_th AS cab_name, COALESCE(u.name, s.inspector_name) AS inspector, "
                             "(SELECT COUNT(*) FROM inspection_lines l WHERE l.inspection_id=s.id AND l.counted_qty<l.required_qty) AS n_short "
                             "FROM inspections s JOIN cabinets c ON c.id=s.cabinet_id LEFT JOIN users u ON u.id=s.inspector_id "
                             "WHERE s.status<>'superseded' ORDER BY s.id DESC LIMIT 200").fetchall()

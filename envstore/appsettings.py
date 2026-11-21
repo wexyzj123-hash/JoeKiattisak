@@ -1,7 +1,7 @@
 """envstore/appsettings.py — ค่าตั้งที่ผู้ดูแลแก้บนเว็บ (ตาราง app_settings)"""
 from __future__ import annotations
 
-DEFAULTS = {"inspection_due_day": "7", "count_due_day": "25", "public_url": ""}
+DEFAULTS = {"inspection_due_day": "7", "count_due_day": "25", "public_url": "", "audit_pct": "10"}
 
 
 def get(db, key: str) -> str:
@@ -29,6 +29,12 @@ def validate_and_save(db, form) -> list[str]:
             errors.append(f"{label} ต้องเป็นเลข {lo}-{hi}")
         else:
             clean[key] = str(n)
+    if "audit_pct" in form:
+        n = ascii_int(form.get("audit_pct", ""), 3)
+        if n is None or n > 100:
+            errors.append("สัดส่วนสุ่มตรวจหน้างานต้องเป็นเลข 0-100 (%)")
+        else:
+            clean["audit_pct"] = str(n)
     url = (form.get("public_url") or "").strip()
     if url and (not url.lower().startswith(("http://", "https://")) or len(url) > 200 or any(c in url for c in " \t\r\n\"'<>")):
         errors.append("ที่อยู่เว็บสำหรับ QR ต้องขึ้นต้นด้วย http:// หรือ https:// และห้ามมีช่องว่าง")

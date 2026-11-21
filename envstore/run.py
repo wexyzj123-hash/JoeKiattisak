@@ -33,7 +33,7 @@ if __name__ == "__main__":
                         if tick % 5 == 0:                      # ดึงจาก Microsoft 365 ทุก ~5 นาที (ถ้าตั้งค่าไว้)
                             try:
                                 from envstore import intake
-                                intake.pull_if_configured(con)
+                                intake.pull_if_configured(con, app.config["SECRET_KEY"])
                             except ImportError:
                                 pass
                     finally:

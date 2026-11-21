@@ -6,5 +6,6 @@
 <label>รอบตรวจตู้: ต้องตรวจให้เสร็จภายในวันที่ (1-28 ของเดือน) <input name="inspection_due_day" value="{{ s.inspection_due_day }}" inputmode="numeric" size="3"></label>
 <label>เริ่มเตือนนับสต็อกกลางเมื่อถึงวันที่ (1-28) <input name="count_due_day" value="{{ s.count_due_day }}" inputmode="numeric" size="3"></label>
 <label>ที่อยู่เว็บสำหรับ QR (เช่น http://192.168.1.10:5300 — เว้นว่าง = ใช้ที่อยู่ที่เปิดเข้ามา) <input name="public_url" value="{{ s.public_url }}" maxlength="200"></label>
+<label>สัดส่วนผลตรวจจาก Forms ที่สุ่มให้ไปตรวจหน้างาน (%) <input name="audit_pct" value="{{ s.audit_pct }}" inputmode="numeric" size="3"></label>
 <button type="submit">บันทึก</button></div></form>
 {% endblock %}
