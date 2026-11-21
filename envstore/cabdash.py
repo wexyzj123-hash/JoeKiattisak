@@ -8,7 +8,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 from . import cabinets, reminders
-from .rfq_export import safe_cell
+from .rfq_export import put_text
 
 MONTHS_TH = ("เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.", "ม.ค.", "ก.พ.", "มี.ค.")
 
@@ -76,17 +76,17 @@ def matrix_xlsx(m: dict) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "สถานะตู้"
-    head = ["ตู้", "ชื่อ", "โรงงาน"] + [safe_cell(i["name"]) for i in m["items"]] + ["ตรวจล่าสุด", "สถานะ"]
+    head = ["ตู้", "ชื่อ", "โรงงาน"] + [i["name"] for i in m["items"]] + ["ตรวจล่าสุด", "สถานะ"]
     for c, h in enumerate(head, 1):
-        ws.cell(row=1, column=c, value=h).font = Font(bold=True)
+        put_text(ws, 1, c, h).font = Font(bold=True)
     for r, row in enumerate(m["rows"], 2):
-        vals = [safe_cell(row["cab"]["code"]), safe_cell(row["cab"]["name_th"]), safe_cell(row["cab"]["plant"])]
+        vals = [row["cab"]["code"], row["cab"]["name_th"], row["cab"]["plant"]]
         for it in m["items"]:
             cell = row["cells"].get(it["id"])
             vals.append(f"{cell['counted']}/{cell['required']}" if cell else "")
         vals += [row["inspection"]["submitted_at"][:10] if row["inspection"] else "", row["status"]]
         for c, v in enumerate(vals, 1):
-            ws.cell(row=r, column=c, value=v)
+            put_text(ws, r, c, v)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -104,7 +104,7 @@ def control_xlsx(db, fy: int) -> bytes:
         ws.cell(row=3, column=5 + k * 2, value=f"{mname} สั่งซื้อ")
     for r, row in enumerate(control_list(db, fy), 4):
         it = row["item"]
-        ws.cell(row=r, column=1, value=safe_cell(it["name_th"])); ws.cell(row=r, column=2, value=it["max_qty"]); ws.cell(row=r, column=3, value=it["min_qty"] if it["min_qty"] is not None else "-")
+        put_text(ws, r, 1, it["name_th"]); ws.cell(row=r, column=2, value=it["max_qty"]); ws.cell(row=r, column=3, value=it["min_qty"] if it["min_qty"] is not None else "-")
         for k, c in enumerate(row["cells"]):
             ws.cell(row=r, column=4 + k * 2, value=c["inspected"] or ""); ws.cell(row=r, column=5 + k * 2, value=c["ordered"] or "")
     buf = io.BytesIO()

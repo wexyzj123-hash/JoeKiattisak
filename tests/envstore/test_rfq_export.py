@@ -17,8 +17,11 @@ def db(app):
 
 
 @pytest.mark.parametrize("text", ["=SUM(A1)", "+1", "-1", "@x"])
-def test_safe_cell_prefixes_formula_chars(text):
-    assert rfq_export.safe_cell(text) == "'" + text
+def test_formula_like_text_is_stored_as_string_without_visible_apostrophe(text):
+    from openpyxl import Workbook
+    ws = Workbook().active
+    c = rfq_export.put_text(ws, 1, 1, text)
+    assert c.data_type == "s" and c.value == text
 
 
 def test_safe_cell_thai_unchanged():
@@ -40,7 +43,8 @@ def test_xlsx_formula_injection_in_brand_field_is_text(app, db):
     line = rfq.lines(db, rid)[0]["id"]
     rfq.update_lines(db, rid, [{"line_id": line, "qty": "3", "brand_wanted": "=HYPERLINK(\"http://x\")"}])
     ws = load_workbook(io.BytesIO(rfq_export.to_xlsx(db, rid))).active
-    assert ws.cell(row=7, column=4).value.startswith("'=")
+    cell = ws.cell(row=7, column=4)
+    assert cell.data_type == "s" and cell.value.startswith("=")
 
 
 def test_export_and_print_routes(app, db):

@@ -2,6 +2,8 @@
 {% block title %}{{ 'รับเข้า' if kind == 'receive' else 'จ่ายออก' }} · Environment Store{% endblock %}
 {% block body %}
 <h1>{{ 'รับเข้าสโตร์' if kind == 'receive' else 'จ่ายออกจากสโตร์' }}</h1>
+{% if kind == 'receive' and open_rfq %}<div class="card"><strong>รายการที่มีใบขอราคาค้างรับอยู่:</strong> ถ้าของมาตามใบขอราคา ให้รับที่หน้าใบขอราคาเพื่อให้ยอดค้างลดลงอัตโนมัติ —
+{% for iid, lst in open_rfq.items() %}{% for rid, num in lst %}<a href="/rfq/{{ rid }}">{{ num }}</a> {% endfor %}{% endfor %}</div>{% endif %}
 <div class="card"><form method="post" action="/store/{{ kind }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <label>รายการ <select name="item_id" required>{% for it in items %}<option value="{{ it['id'] }}">{{ it['name_th'] }} (คงเหลือ {{ (bals.get(it['id'], 0))|qty }} {{ it['unit'] }})</option>{% endfor %}</select></label>

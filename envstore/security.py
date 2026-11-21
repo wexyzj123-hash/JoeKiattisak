@@ -41,7 +41,7 @@ def load_user() -> None:
     if uid is None:
         return
     row = get_db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
-    if row is None or not row["active"]:
+    if row is None or not row["active"] or session.get("pwe", 0) != row["pw_epoch"]:      # ถูกปิดใช้งาน/เปลี่ยนรหัสผ่านโดยผู้ดูแล = session เดิมหลุด
         session.pop("uid", None)
         return
     g.user = row

@@ -1,6 +1,8 @@
 """envstore/views/items.py — ผู้ดูแลระบบแก้ไขรายการอุปกรณ์/Min/Max"""
 from __future__ import annotations
 
+import sqlite3
+
 from flask import Blueprint, abort, flash, redirect, render_template, request
 
 from .. import items
@@ -25,8 +27,11 @@ def create():
         for e in errors:
             flash(e)
     else:
-        items.save_item(db, data)
-        flash("เพิ่มรายการแล้ว")
+        try:
+            items.save_item(db, data)
+            flash("เพิ่มรายการแล้ว")
+        except sqlite3.IntegrityError:
+            flash("รหัสรายการนี้ถูกใช้แล้ว")
     return redirect("/admin/items")
 
 
@@ -41,6 +46,9 @@ def update(item_id):
         for e in errors:
             flash(f"{request.form.get('code', '')}: {e}")
     else:
-        items.save_item(db, data, item_id)
-        flash("บันทึกแล้ว")
+        try:
+            items.save_item(db, data, item_id)
+            flash("บันทึกแล้ว")
+        except sqlite3.IntegrityError:
+            flash("รหัสรายการนี้ถูกใช้แล้ว")
     return redirect("/admin/items")

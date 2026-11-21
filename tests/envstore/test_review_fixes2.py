@@ -85,4 +85,4 @@ def test_matrix_excel_headers_are_safe(app, db):
     from envstore import cabdash
     m = {"items": [{"id": 1, "name": "=HYPERLINK(1)"}], "rows": []}
     ws = load_workbook(io.BytesIO(cabdash.matrix_xlsx(m))).active
-    assert ws.cell(row=1, column=4).value.startswith("'=")
+    assert ws.cell(row=1, column=4).data_type == "s" and ws.cell(row=1, column=4).value == "=HYPERLINK(1)"

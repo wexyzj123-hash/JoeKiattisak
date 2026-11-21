@@ -75,7 +75,14 @@ def save_lines(rfq_id):
     ups = [{"line_id": i, "brand_wanted": f.get(f"brand_{i}", ""), "spec": f.get(f"spec_{i}", ""), "qty": f.get(f"qty_{i}", "")} for i in ids]
     if f.get("remove"):
         rm = f.get("remove", "")
-        return _act(rfq_id, lambda db: rfq.remove_line(db, rfq_id, ascii_int(rm) or 0), "ลบรายการแล้ว")
+
+        def _save_then_remove(db):
+            errs = rfq.update_lines(db, rfq_id, ups)                  # เก็บการแก้ไขที่ยังไม่บันทึกก่อนลบ
+            if errs:
+                return errs
+            rfq.remove_line(db, rfq_id, ascii_int(rm) or 0)
+            return []
+        return _act(rfq_id, _save_then_remove, "ลบรายการแล้ว (การแก้ไขอื่นถูกบันทึกไว้)")
     if f.get("add_item_id"):
         return _act(rfq_id, lambda db: rfq.add_line(db, rfq_id, ascii_int(f["add_item_id"]) or 0, f.get("add_qty", "")), "เพิ่มรายการแล้ว")
     return _act(rfq_id, lambda db: rfq.update_lines(db, rfq_id, ups), "บันทึกแล้ว")

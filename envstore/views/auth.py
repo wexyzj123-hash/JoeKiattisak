@@ -1,6 +1,8 @@
 """envstore/views/auth.py — ตั้งผู้ดูแลคนแรก, เข้าสู่ระบบ, ออกจากระบบ"""
 from __future__ import annotations
 
+import sqlite3
+
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, session
 
 from shared.auth import check_password, hash_password, safe_next
@@ -31,9 +33,17 @@ def setup():
         if f.get("password", "") != f.get("password2", ""):
             errors.append("รหัสผ่านสองช่องไม่ตรงกัน")
         if not errors:
-            uid = accounts.create_user(db, username=f["username"].strip(), name=f["name"], password=f["password"], role="admin")
+            try:
+                uid = accounts.create_user(db, username=f["username"].strip(), name=f["name"], password=f["password"], role="admin")
+            except sqlite3.IntegrityError:
+                flash("ชื่อผู้ใช้นี้ถูกใช้แล้ว")
+                return render_template("setup.html")
+            if db.execute("SELECT COUNT(*) FROM users WHERE role='admin'").fetchone()[0] > 1:       # มีคนสร้างผู้ดูแลคนแรกพร้อมกัน
+                db.execute("DELETE FROM users WHERE id=?", (uid,))
+                abort(404)
             session.clear()
             session["uid"] = uid
+            session["pwe"] = 0
             return redirect("/")
         for e in errors:
             flash(e)
@@ -62,6 +72,7 @@ def login():
             guard.ok(ip, username)
             session.clear()
             session["uid"] = row["id"]
+            session["pwe"] = row["pw_epoch"]
             session.permanent = True
             return redirect(nxt)
         if row and good:

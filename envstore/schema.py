@@ -146,7 +146,10 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 def ensure_schema(con) -> None:
     con.executescript(DDL)
-    if "unit" not in {r[1] for r in con.execute("PRAGMA table_info(users)")}:
+    cols = {r[1] for r in con.execute("PRAGMA table_info(users)")}
+    if "unit" not in cols:
         con.execute("ALTER TABLE users ADD COLUMN unit TEXT NOT NULL DEFAULT ''")
+    if "pw_epoch" not in cols:
+        con.execute("ALTER TABLE users ADD COLUMN pw_epoch INTEGER NOT NULL DEFAULT 0")
     from . import items
     items.seed_regulation_items(con)

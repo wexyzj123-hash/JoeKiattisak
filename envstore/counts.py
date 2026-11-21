@@ -4,7 +4,7 @@ from __future__ import annotations
 from . import ledger
 
 
-def record_count(db, entries: dict, *, reasons: dict, user_id, count_date: str):
+def record_count(db, entries: dict, *, reasons: dict, user_id, count_date: str, expected: dict | None = None):
     """entries: item_id → ข้อความจำนวนที่นับได้ (ว่าง = ไม่ได้นับ) — ถ้ามีข้อผิดพลาดแม้ข้อเดียว ไม่บันทึกอะไรเลย"""
     todo, errors = [], []
     names = {r["id"]: r["name_th"] for r in db.execute("SELECT id, name_th FROM items")}
@@ -29,6 +29,10 @@ def record_count(db, entries: dict, *, reasons: dict, user_id, count_date: str):
         diffs = []
         for item_id, name, counted, reason in todo:
             system = ledger.balance(db, item_id)
+            exp = (expected or {}).get(item_id)
+            if exp is not None and exp != system:
+                errors.append(f"{name}: ยอดในระบบเปลี่ยนไปแล้ว (ที่เห็น {exp:,} → ตอนนี้ {system:,}) กรุณาโหลดหน้านับใหม่")
+                continue
             diff = counted - system
             if diff != 0 and not reason:
                 errors.append(f"{name}: จำนวนไม่ตรงกับระบบ ({system:,} → {counted:,}) ต้องระบุเหตุผล")

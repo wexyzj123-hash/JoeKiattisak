@@ -60,7 +60,11 @@ def _move_form(kind: str):
         except ValueError as exc:
             flash(str(exc))
     bals = ledger.balances(db)
-    return render_template("move_form.html", kind=kind, items=items.list_items(db), bals=bals)
+    open_rfq = {}
+    if kind == "receive":
+        for r in db.execute("SELECT l.item_id, r.id, r.number FROM rfq_lines l JOIN rfqs r ON r.id=l.rfq_id WHERE r.status='sent' AND l.received_qty < l.qty"):
+            open_rfq.setdefault(r["item_id"], []).append((r["id"], r["number"]))
+    return render_template("move_form.html", kind=kind, items=items.list_items(db), bals=bals, open_rfq=open_rfq)
 
 
 @bp.route("/store/receive", methods=["GET", "POST"])
@@ -85,7 +89,8 @@ def count():
     if request.method == "POST":
         entries = {it["id"]: request.form.get(f"counted_{it['id']}", "") for it in rows}
         reasons = {it["id"]: request.form.get(f"reason_{it['id']}", "") for it in rows}
-        cid, errors = counts.record_count(db, entries, reasons=reasons, user_id=g.user["id"], count_date=date.today().isoformat())
+        shown = {it["id"]: ledger.ascii_int(request.form.get(f"sys_{it['id']}", "")) for it in rows}
+        cid, errors = counts.record_count(db, entries, reasons=reasons, user_id=g.user["id"], count_date=date.today().isoformat(), expected=shown)
         if errors:
             for e in errors:
                 flash(e)

@@ -44,17 +44,25 @@ def create(db, code: str, name: str, plant: str, unit: str, copy_from=None):
         errors.append("กรุณาระบุหน่วยงานของตู้ (ใช้กำหนดหัวหน้า SV ผู้ยืนยัน)")
     if errors:
         return 0, errors
+    import sqlite3
     from .ledger import txn
-    with txn(db):
-        cid = db.execute("INSERT INTO cabinets(code, name_th, plant, unit) VALUES(?,?,?,?)", (code, name, (plant or "").strip()[:60], (unit or "").strip()[:100])).lastrowid
-        if copy_from:
-            db.execute("INSERT INTO cabinet_items(cabinet_id, item_id, required_qty) SELECT ?, item_id, required_qty FROM cabinet_items WHERE cabinet_id=?", (cid, copy_from))
-        else:
-            for prefix, qty in DEFAULT_STANDARD.items():
-                row = db.execute("SELECT id FROM items WHERE name_th LIKE ? ORDER BY id LIMIT 1", (prefix + "%",)).fetchone()
-                if row:
-                    db.execute("INSERT INTO cabinet_items(cabinet_id, item_id, required_qty) VALUES(?,?,?)", (cid, row[0], qty))
-    return cid, []
+    try:
+        with txn(db):
+            return _create_inner(db, code, name, plant, unit, copy_from), []
+    except sqlite3.IntegrityError:
+        return 0, ["รหัสตู้นี้ถูกใช้แล้ว"]
+
+
+def _create_inner(db, code, name, plant, unit, copy_from) -> int:
+    cid = db.execute("INSERT INTO cabinets(code, name_th, plant, unit) VALUES(?,?,?,?)", (code, name, (plant or "").strip()[:60], (unit or "").strip()[:100])).lastrowid
+    if copy_from:
+        db.execute("INSERT INTO cabinet_items(cabinet_id, item_id, required_qty) SELECT ?, item_id, required_qty FROM cabinet_items WHERE cabinet_id=?", (cid, copy_from))
+    else:
+        for prefix, qty in DEFAULT_STANDARD.items():
+            row = db.execute("SELECT id FROM items WHERE name_th LIKE ? ORDER BY id LIMIT 1", (prefix + "%",)).fetchone()
+            if row:
+                db.execute("INSERT INTO cabinet_items(cabinet_id, item_id, required_qty) VALUES(?,?,?)", (cid, row[0], qty))
+    return cid
 
 
 def standard(db, cabinet_id):
