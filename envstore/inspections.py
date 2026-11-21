@@ -105,7 +105,7 @@ def confirm(db, inspection_id: int, user) -> list[str]:
             notify.push(db, [s["inspector_id"]], f"หัวหน้ายืนยันผลตรวจตู้ {s['code']} แล้ว", f"/inspections/{inspection_id}", f"insp-confirmed-{inspection_id}")
         rid = requisitions.ensure_for_inspection(db, inspection_id, user["id"])
         if rid:
-            notify.push(db, notify.roles(db, "storekeeper"), f"ใบขอเบิกใหม่จากตู้ {s['code']}", f"/requisitions/{rid}", f"req-new-{rid}")
+            notify.push(db, notify.roles(db, "storekeeper"), f"ใบขอเบิกใหม่จากตู้ {s['code']}", f"/requisitions/{rid}", f"req-new-{rid}", teams=True)
     return []
 
 

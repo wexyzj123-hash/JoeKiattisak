@@ -7,11 +7,16 @@ from shared.auth import MIN_PASSWORD, hash_password
 
 from .perms import ROLES
 
+EMAIL_RE = re.compile(r"^[^@\s<>\"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$")
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
 
 
 def admin_exists(db) -> bool:
     return db.execute("SELECT 1 FROM users WHERE role='admin' AND active=1 AND password_hash <> '' LIMIT 1").fetchone() is not None
+
+
+def valid_email(value: str) -> bool:
+    return not value or bool(EMAIL_RE.match(value.strip()))
 
 
 def validate_new(db, username: str, name: str, password: str, role: str) -> list[str]:
@@ -29,7 +34,7 @@ def validate_new(db, username: str, name: str, password: str, role: str) -> list
     return errors
 
 
-def create_user(db, *, username: str, name: str, password: str, role: str, unit: str = "") -> int:
-    cur = db.execute("INSERT INTO users(username, name, role, password_hash, unit) VALUES(?,?,?,?,?)",
-                     (username, name.strip(), role, hash_password(password), (unit or "").strip()[:100]))
+def create_user(db, *, username: str, name: str, password: str, role: str, unit: str = "", email: str = "") -> int:
+    cur = db.execute("INSERT INTO users(username, name, role, password_hash, unit, email) VALUES(?,?,?,?,?,?)",
+                     (username, name.strip(), role, hash_password(password), (unit or "").strip()[:100], (email or "").strip()[:200]))
     return cur.lastrowid

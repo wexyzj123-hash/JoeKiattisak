@@ -27,12 +27,14 @@ def index():
 def create():
     db, f = get_db(), request.form
     errors = accounts.validate_new(db, f.get("username", "").strip(), f.get("name", ""), f.get("password", ""), f.get("role", ""))
+    if not accounts.valid_email(f.get("email", "")):
+        errors.append("รูปแบบอีเมลไม่ถูกต้อง")
     if errors:
         for e in errors:
             flash(e)
     else:
         try:
-            accounts.create_user(db, username=f["username"].strip(), name=f["name"], password=f["password"], role=f["role"], unit=f.get("unit", ""))
+            accounts.create_user(db, username=f["username"].strip(), name=f["name"], password=f["password"], role=f["role"], unit=f.get("unit", ""), email=f.get("email", ""))
             flash("เพิ่มผู้ใช้แล้ว")
         except sqlite3.IntegrityError:
             flash("ชื่อผู้ใช้นี้ถูกใช้แล้ว")
@@ -60,8 +62,12 @@ def update(uid):
         flash(f"รหัสผ่านต้องยาวอย่างน้อย {MIN_PASSWORD} ตัวอักษร")
         return redirect("/admin/users")
     from ..ledger import txn
+    email = (f["email"] if "email" in f else row["email"]).strip()
+    if not accounts.valid_email(email):
+        flash("รูปแบบอีเมลไม่ถูกต้อง")
+        return redirect("/admin/users")
     with txn(db):
-        db.execute("UPDATE users SET role=?, active=?, unit=? WHERE id=?", (role, active, (f["unit"] if "unit" in f else row["unit"]).strip()[:100], uid))
+        db.execute("UPDATE users SET role=?, active=?, unit=?, email=? WHERE id=?", (role, active, (f["unit"] if "unit" in f else row["unit"]).strip()[:100], email[:200], uid))
         if pw:
             db.execute("UPDATE users SET password_hash=?, pw_epoch=pw_epoch+1 WHERE id=?", (hash_password(pw), uid))
     flash("บันทึกแล้ว")

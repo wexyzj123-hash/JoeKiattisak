@@ -21,17 +21,27 @@ if __name__ == "__main__":
         import time
 
         def _loop():
-            from envstore import db as envdb, reminders
+            from envstore import db as envdb, delivery, reminders
+            tick = 0
             while True:
                 try:
                     con = envdb.connect(app.config["DATABASE"])
                     try:
-                        reminders.run(con)
+                        if tick % 60 == 0:                    # งานเตือนรายชั่วโมง
+                            reminders.run(con)
+                        delivery.deliver_pending(con)          # ส่งคิวอีเมล/Teams ทุกนาที
+                        if tick % 5 == 0:                      # ดึงจาก Microsoft 365 ทุก ~5 นาที (ถ้าตั้งค่าไว้)
+                            try:
+                                from envstore import intake
+                                intake.pull_if_configured(con)
+                            except ImportError:
+                                pass
                     finally:
                         con.close()
-                except Exception as exc:  # noqa: BLE001 — งานเตือนพังต้องไม่ล้มเว็บ
-                    print("reminders error:", exc)
-                time.sleep(3600)
+                except Exception as exc:  # noqa: BLE001 — งานเบื้องหลังพังต้องไม่ล้มเว็บ
+                    print("background error:", type(exc).__name__)
+                tick += 1
+                time.sleep(60)
         threading.Thread(target=_loop, daemon=True, name="envstore-reminders").start()
     print(f"envstore พร้อมที่ http://0.0.0.0:{port}")
     serve(app, host="0.0.0.0", port=port)

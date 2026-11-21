@@ -2,12 +2,19 @@
 from __future__ import annotations
 
 
-def push(db, user_ids, title: str, link: str, dedupe_key: str) -> int:
+def push(db, user_ids, title: str, link: str, dedupe_key: str, teams: bool = False) -> int:
+    """แจ้งในระบบ + (ถ้าผู้ใช้มีอีเมล) เข้าคิวส่งอีเมล; teams=True = เข้าคิวโพสต์ช่อง Teams ของส่วนกลางหนึ่งครั้งต่อเหตุการณ์"""
     n = 0
     for uid in set(user_ids):
         cur = db.execute("INSERT OR IGNORE INTO notifications(user_id, title, link, dedupe_key) VALUES(?,?,?,?)",
                          (uid, title[:200], link[:200], f"{dedupe_key}|{uid}"))
         n += cur.rowcount
+        if cur.rowcount:
+            row = db.execute("SELECT email FROM users WHERE id=?", (uid,)).fetchone()
+            if row and row[0]:
+                db.execute("INSERT OR IGNORE INTO outbox(channel, target, dedupe_key, subject, body) VALUES('email',?,?,?,?)", (row[0], dedupe_key, title[:200], link[:200]))
+    if teams and n:
+        db.execute("INSERT OR IGNORE INTO outbox(channel, target, dedupe_key, subject, body) VALUES('teams','',?,?,?)", (dedupe_key, title[:200], link[:200]))
     return n
 
 

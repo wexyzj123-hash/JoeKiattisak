@@ -22,16 +22,16 @@ def run(db, today: date | None = None) -> int:
         if today.day <= dd:
             made += notify.push(db, who, f"ถึงรอบตรวจตู้ {cab['code']} (งวด {period}) — กรุณาตรวจภายในวันที่ {dd}", "/inspections", f"insp-due-{cab['id']}-{period}")
         else:
-            made += notify.push(db, who + store, f"ตู้ {cab['code']} เลยกำหนดตรวจงวด {period} แล้ว", "/cabinets", f"insp-overdue-{cab['id']}-{period}")
+            made += notify.push(db, who + store, f"ตู้ {cab['code']} เลยกำหนดตรวจงวด {period} แล้ว", "/cabinets", f"insp-overdue-{cab['id']}-{period}", teams=True)
     from . import appsettings, ledger
     admins = notify.roles(db, "admin")
     bals = ledger.balances(db)
     for it in db.execute("SELECT * FROM items WHERE active=1"):
         st = ledger.status(it, bals.get(it["id"], 0))
         if st != "ปกติ":
-            made += notify.push(db, store, f"{it['name_th']} {st} (คงเหลือ {bals.get(it['id'], 0):,}) — ตรวจและขอราคา", "/rfq/suggest", f"low-{it['id']}-{st}-{period}")
+            made += notify.push(db, store, f"{it['name_th']} {st} (คงเหลือ {bals.get(it['id'], 0):,}) — ตรวจและขอราคา", "/rfq/suggest", f"low-{it['id']}-{st}-{period}", teams=True)
     if today.day >= appsettings.get_int(db, "count_due_day", 1, 28) and not db.execute("SELECT 1 FROM stock_counts WHERE substr(count_date,1,7)=?", (period,)).fetchone():
-        made += notify.push(db, store + admins, f"ถึงเวลานับสต็อกกลางประจำเดือน {period} แล้ว", "/store/count", f"count-due-{period}")
+        made += notify.push(db, store + admins, f"ถึงเวลานับสต็อกกลางประจำเดือน {period} แล้ว", "/store/count", f"count-due-{period}", teams=True)
     cutoff = (datetime.combine(today, datetime.min.time()) - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
     for s in db.execute("SELECT s.id, c.code, c.unit FROM inspections s JOIN cabinets c ON c.id=s.cabinet_id WHERE s.status='submitted' AND c.active=1 AND s.submitted_at < ?", (cutoff,)):
         made += notify.push(db, notify.unit_users(db, s["unit"], "supervisor"), f"ผลตรวจตู้ {s['code']} ค้างรอยืนยันเกิน 1 วัน", f"/inspections/{s['id']}", f"sv-wait-{s['id']}")

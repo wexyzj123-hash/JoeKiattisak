@@ -140,6 +140,20 @@ CREATE TABLE IF NOT EXISTS inspection_events (
     reason TEXT NOT NULL DEFAULT '',
     at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
+CREATE TABLE IF NOT EXISTS outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel TEXT NOT NULL CHECK (channel IN ('email','teams')),
+    target TEXT NOT NULL DEFAULT '',
+    dedupe_key TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','sent','failed')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    sent_at TEXT,
+    UNIQUE (channel, dedupe_key, target)
+);
 CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id),
@@ -159,6 +173,8 @@ def ensure_schema(con) -> None:
         con.execute("ALTER TABLE users ADD COLUMN unit TEXT NOT NULL DEFAULT ''")
     if "requisitions" in {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")} and "issued_by" not in {r[1] for r in con.execute("PRAGMA table_info(requisitions)")}:
         con.execute("ALTER TABLE requisitions ADD COLUMN issued_by INTEGER REFERENCES users(id)")
+    if "email" not in cols:
+        con.execute("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''")
     if "pw_epoch" not in cols:
         con.execute("ALTER TABLE users ADD COLUMN pw_epoch INTEGER NOT NULL DEFAULT 0")
     from . import items

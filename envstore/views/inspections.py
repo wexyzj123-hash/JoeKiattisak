@@ -107,7 +107,7 @@ def request_items(iid):
     rid = requisitions.ensure_for_inspection(db, iid, g.user["id"])
     if rid:
         from .. import notify
-        notify.push(db, notify.roles(db, "storekeeper"), f"ใบขอเบิกใหม่จากตู้ {s['code']}", f"/requisitions/{rid}", f"req-new-{rid}")
+        notify.push(db, notify.roles(db, "storekeeper"), f"ใบขอเบิกใหม่จากตู้ {s['code']}", f"/requisitions/{rid}", f"req-new-{rid}", teams=True)
         flash("สร้างใบขอเบิกแล้ว")
         return redirect(f"/requisitions/{rid}")
     flash("ไม่มีของที่ขาด จึงไม่ต้องขอเบิก")
