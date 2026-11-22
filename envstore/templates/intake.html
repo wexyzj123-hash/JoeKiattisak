@@ -16,7 +16,7 @@
 <form method="post" action="/intake/pull"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">ดึงทันที</button></form>
 <form method="post" action="/intake/upload" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 <label>ทางสำรอง: นำเข้าไฟล์ Excel (.xlsx) หรือ CSV จาก Forms/SharePoint (ไม่เกิน 2 MB / 2,000 แถว) <input type="file" name="file" accept=".xlsx,.csv" required></label><button type="submit">นำเข้า</button></form>
-<p><a href="/intake/sharepoint-columns.csv">ดาวน์โหลดรายการคอลัมน์ SharePoint ที่ต้องสร้าง</a></p>
+<p><a href="/intake/sharepoint-columns.csv">คอลัมน์ SharePoint</a> · <a href="/intake/powerautomate-mapping.csv">ตารางจับคู่ Forms→SharePoint (Power Automate)</a> · <a href="/intake/powerautomate-flow.json">นิยามโฟลว์อ้างอิง (.json)</a></p>
 <table><tr><th>เริ่ม</th><th>ที่มา</th><th>สถานะ</th><th>อ่าน</th><th>ใหม่</th><th>ยอมรับ</th><th>ค้าง</th><th>ข้อผิดพลาด</th></tr>
 {% for r in runs %}<tr><td>{{ r['started_at']|th_datetime }}</td><td>{{ r['source'] }}</td><td><span class="st st-{{ 'ok' if r['status'] == 'ok' else ('bad' if r['status'] == 'error' else 'gray') }}">{{ r['status'] }}</span></td><td>{{ r['fetched'] }}</td><td>{{ r['new_rows'] }}</td><td>{{ r['accepted'] }}</td><td>{{ r['review'] }}</td><td>{{ r['error'] }}</td></tr>
 {% else %}<tr><td colspan="8" class="muted">ยังไม่เคยดึง</td></tr>{% endfor %}</table></div>

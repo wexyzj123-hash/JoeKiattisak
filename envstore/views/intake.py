@@ -6,7 +6,7 @@ import io
 
 from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request
 
-from .. import appsettings, inspections, inspectors, intake, items, m365cfg
+from .. import appsettings, flowgen, inspections, inspectors, intake, items, m365cfg
 from ..db import get_db
 from ..ledger import ascii_int
 from ..security import permission_required
@@ -106,19 +106,26 @@ def audit(iid):
 @bp.route("/intake/sharepoint-columns.csv")
 @permission_required("intake.manage")
 def sharepoint_columns():
-    rows = [("EmployeeId", "Single line of text", "รหัสพนักงาน"), ("FullName", "Single line of text", "ชื่อ-นามสกุล"), ("CabinetCode", "Single line of text", "ตู้ที่ตรวจ (เติมจาก QR)"),
-            ("QrToken", "Single line of text", "รหัสยืนยันจาก QR (เติมจาก QR)"), ("Checks", "Multiple lines of text", "องค์ประกอบที่เรียบร้อย (คั่นด้วย ;)"),
-            ("Note", "Multiple lines of text", "หมายเหตุ"), ("ResponseId", "Single line of text", "Response ID ของ Forms (ใช้กันซ้ำ)")]
-    for it in items.list_items(get_db()):
-        code = it["code"].replace("-", "_")
-        rows.append((f"Cnt_{code}", "Single line of text", f"จำนวนที่สมบูรณ์: {it['name_th']}"))
-        if not it["consumable"]:
-            rows.append((f"Cond_{code}", "Single line of text", f"สภาพ (ปกติ/ชำรุด/ไม่มีในตู้): {it['name_th']}"))
+    rows = [[r["column"], r["sp_type"], r["question"]] for r in flowgen.mapping(get_db())]
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["SharePoint column (internal name)", "Type", "Forms question"])
     w.writerows(rows)
     return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="sharepoint-columns.csv"'})
+
+
+@bp.route("/intake/powerautomate-mapping.csv")
+@permission_required("intake.manage")
+def powerautomate_mapping():
+    buf = io.StringIO()
+    csv.writer(buf).writerows(flowgen.mapping_csv_rows(get_db()))
+    return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="powerautomate-mapping.csv"'})
+
+
+@bp.route("/intake/powerautomate-flow.json")
+@permission_required("intake.manage")
+def powerautomate_flow():
+    return Response(flowgen.definition_json(get_db()), mimetype="application/json", headers={"Content-Disposition": 'attachment; filename="envstore-forms-to-sharepoint.flow.json"'})
 
 
 # ---------- ทะเบียนผู้มีสิทธิ์ตรวจ ----------
