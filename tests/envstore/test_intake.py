@@ -243,3 +243,14 @@ def test_inspector_registry_validation_and_csv_all_or_nothing(db):
     n, errs = inspectors.import_csv(db, bad)
     assert n == 0 and errs and inspectors.find(db, "B1001") is None
     assert inspectors.import_csv(db, b"foo,bar\n1,2\n")[1]
+
+
+def test_sharepoint_export_headers_thai_created_and_title_do_not_clobber_fields(db, setup):
+    r = raw(db, setup)
+    r.pop("Created")
+    r["ชื่อ"] = "RESP-1"                                   # หัวคอลัมน์ Title ของ SharePoint ไทย
+    r["สร้างเมื่อ"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    n = intake.normalize(db, r)
+    assert n["name"] == "สมชาย ใจดี" and n["submitted_at"]
+    res, ids = go(db, r)
+    assert res == ["accepted"]

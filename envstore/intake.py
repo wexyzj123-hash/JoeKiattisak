@@ -20,12 +20,12 @@ FLOOD_LIMIT, FLOOD_MINUTES = 5, 10
 COND_MAP = {"ok": "ok", "ปกติ": "ok", "damaged": "damaged", "ชำรุด": "damaged", "missing": "missing", "ไม่มีในตู้": "missing", "ไม่มี": "missing"}
 ALIASES = {
     "employee_id": {"employeeid", "empid", "รหัสพนักงาน"},
-    "name": {"fullname", "name", "ชื่อ-นามสกุล", "ชื่อนามสกุล", "ชื่อ"},
+    "name": {"fullname", "name", "ชื่อ-นามสกุล", "ชื่อนามสกุล"},                     # ไม่รวม «ชื่อ» เฉยๆ เพราะเป็นหัวคอลัมน์ Title ของรายการ SharePoint ภาษาไทย
     "cabinet_code": {"cabinetcode", "cabinet", "ตู้ที่ตรวจ", "ตู้", "รหัสตู้"},
     "qr_token": {"qrtoken", "token", "รหัสยืนยันจากqr", "รหัสยืนยัน", "รหัสยืนยันจากqrกรอกให้อัตโนมัติ"},
     "note": {"note", "หมายเหตุ", "หมายเหตุปัญหาที่พบ"},
     "checks": {"checks", "องค์ประกอบ", "องค์ประกอบมาตรฐาน", "ข้อที่เรียบร้อย"},
-    "submitted_at": {"submittedat", "completiontime", "created", "เวลาส่ง", "เวลาที่ส่ง"},
+    "submitted_at": {"submittedat", "completiontime", "created", "createdat", "สร้างเมื่อ", "เวลาส่ง", "เวลาที่ส่ง"},
     "response_id": {"responseid", "รหัสคำตอบ"},
 }
 
@@ -62,6 +62,8 @@ def normalize(db, raw: dict) -> dict:
         kk, v = _k(key), _clip(val)
         field = next((f for f, al in ALIASES.items() if kk in al), None)
         if field:
+            if not v and n.get(field):
+                continue                                                      # คอลัมน์ซ้ำความหมายที่ว่างไม่ทับค่าที่มีอยู่แล้ว
             n[field] = v
             if field == "employee_id" and v:                                  # ตัวเลือก «รหัส — ชื่อ» จาก Forms: เอาเฉพาะรหัส, ชื่อเติมให้ถ้ายังว่าง
                 code, _, rest = v.replace("—", " ").replace(" - ", " ").partition(" ")
