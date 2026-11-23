@@ -98,11 +98,11 @@ def test_go_uses_the_host_the_user_came_in_on_for_loopback_urls(hub_app):
 def test_default_legacy_links_added_automatically_only_when_port_5000_is_alive(hub_app):
     con = connect(hub_app.config["DATABASE"])
     seed_link_apps(con, {}, hub_port=5001, probe=lambda port: False)
-    assert con.execute("SELECT COUNT(*) FROM app_registry WHERE link_mode='link' AND key <> 'safety'").fetchone()[0] == 0
+    assert con.execute("SELECT COUNT(*) FROM app_registry WHERE link_mode='link' AND key NOT IN ('safety','envstore')").fetchone()[0] == 0
     seed_link_apps(con, {}, hub_port=5000, probe=lambda port: True)                                   # Hub เองอยู่ 5000 → ไม่ลิงก์ไปตัวเอง
-    assert con.execute("SELECT COUNT(*) FROM app_registry WHERE link_mode='link' AND key <> 'safety'").fetchone()[0] == 0
+    assert con.execute("SELECT COUNT(*) FROM app_registry WHERE link_mode='link' AND key NOT IN ('safety','envstore')").fetchone()[0] == 0
     seed_link_apps(con, {}, hub_port=5001, probe=lambda port: port == 5000)
-    got = {r["key"]: r["url"] for r in con.execute("SELECT key, url FROM app_registry WHERE link_mode='link' AND key <> 'safety'")}
+    got = {r["key"]: r["url"] for r in con.execute("SELECT key, url FROM app_registry WHERE link_mode='link' AND key NOT IN ('safety','envstore')")}
     assert got == {"utcmms": "http://localhost:5000/", "echeck": "http://localhost:5000/echeck/dashboard"}
     con.execute("UPDATE app_registry SET enabled=0 WHERE key='utcmms'"); con.commit()
     seed_link_apps(con, {}, hub_port=5001, probe=lambda port: True)
@@ -127,4 +127,14 @@ def test_envstore_button_not_added_without_url_and_bad_url_rejected(hub_app):
     seed_link_apps(con, {})
     seed_link_apps(con, {"ENVSTORE_URL": "javascript:alert(1)"})
     assert con.execute("SELECT 1 FROM app_registry WHERE key='envstore'").fetchone() is None
+    con.close()
+
+
+def test_envstore_button_auto_added_when_port_5300_alive(hub_app):
+    con = connect(hub_app.config["DATABASE"])
+    seed_link_apps(con, {}, hub_port=5001, probe=lambda p: False)
+    assert con.execute("SELECT 1 FROM app_registry WHERE key='envstore'").fetchone() is None
+    seed_link_apps(con, {"ENV_PORT": "5301"}, hub_port=5001, probe=lambda p: p == 5301)
+    row = con.execute("SELECT url, link_mode FROM app_registry WHERE key='envstore'").fetchone()
+    assert (row["url"], row["link_mode"]) == ("http://localhost:5301/", "link")
     con.close()

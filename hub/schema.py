@@ -80,6 +80,13 @@ def seed_link_apps(con, env, hub_port: int | None = None, probe=_alive) -> None:
         url = (env.get(var) or "").strip()
         if not url and auto and key in LEGACY_DEFAULTS:
             url = LEGACY_DEFAULTS[key]
+        if not url and key == "envstore":                      # Environment Store: ตรวจพบว่ารันอยู่ที่ ENV_PORT (ค่าเริ่ม 5300) → ใส่ปุ่มให้เอง
+            try:
+                eport = int(env.get("ENV_PORT") or 5300)
+            except ValueError:
+                eport = 5300
+            if probe(eport):
+                url = f"http://localhost:{eport}/"
         if url.lower().startswith(("http://", "https://")) and " " not in url:
             con.execute("INSERT OR IGNORE INTO app_registry(key,name_th,url,icon,sort,link_mode) VALUES(?,?,?,?,?,'link')", (key, name, url, "layers", sort))
     con.commit()
