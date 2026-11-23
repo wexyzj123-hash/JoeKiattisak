@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block toggle %}{% endblock %}
+{% block title %}บิลจ่ายของ {{ r['number'] }}{% endblock %}
+{% block body %}
+<h1>บิลจ่ายของ {{ r['number'] }}</h1>
+<p>ตู้ <strong>{{ r['code'] }}</strong> {{ r['cab_name'] }} · หน่วยงาน {{ r['cab_unit'] }}{% if r['pickup_at'] %} · นัดรับ <strong>{{ r['pickup_at']|th_datetime }}</strong>{% endif %}</p>
+{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%"><tr><th>รายการ</th><th>จำนวนที่เบิก</th><th>เตรียมให้</th></tr>
+{% for l in lines %}<tr><td>{{ l['name_th'] }}</td><td>{{ l['qty_needed'] }} {{ l['unit'] }}</td><td>{{ l['qty_issued'] }}</td></tr>{% endfor %}</table>
+<div style="display:flex;gap:16px;align-items:center;margin:16px 0"><div style="width:160px;background:#fff;padding:6px">{{ svg|safe }}</div><div><p>{{ howto }}</p>
+<p>สถานะ: {% if r['received_at'] %}<strong>ยืนยันรับของแล้ว {{ r['received_at']|th_datetime }}</strong>{% elif r['status'] == 'issued' %}รอผู้มารับสแกนและกดยืนยัน{% else %}{{ r['status'] }}{% endif %}</p></div></div>
+{% if can_receive %}<form method="post" action="/slip/{{ r['id'] }}/receive"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="t" value="{{ t }}"><button type="submit">ยืนยันรับของตามบิลนี้</button></form>{% endif %}
+<p class="muted">ผู้รับลงชื่อ ........................................ วันที่ ..............</p>
+<style>@media print{.theme-toggle,form{display:none}}</style>
+{% endblock %}

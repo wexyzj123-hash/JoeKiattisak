@@ -24,7 +24,7 @@ MENU = (
     ("สโตร์กลาง", (("ยอดคงเหลือ", "/store", "layers", "store.view"), ("รับเข้า", "/store/receive", "plus", "store.move"),
                   ("จ่ายออก", "/store/issue", "logout", "store.move"), ("นับสต็อก", "/store/count", "check", "store.move"))),
     ("ตู้ฉุกเฉิน", (("แดชบอร์ดตู้", "/cabinets", "overview", "store.view"), ("ตรวจตู้", "/inspections", "clipboard", "store.view"),
-                  ("ใบขอเบิก", "/requisitions", "file", "store.view"), ("Control List", "/control-list", "check", "store.view"))),
+                  ("ใบเบิก / ของที่ต้องเบิก", "/requisitions", "file", "store.view"), ("Control List", "/control-list", "check", "store.view"))),
     ("ผลตรวจจาก Forms", (("ตารางพัก/สุ่มตรวจ", "/intake", "layers", "intake.manage"), ("ทะเบียนผู้มีสิทธิ์ตรวจ", "/admin/inspectors", "users", "intake.manage"),
                        ("เชื่อม Microsoft 365", "/admin/m365", "puzzle", "m365.manage"))),
     ("จัดซื้อ", (("รายการขอราคา", "/rfq", "clipboard", "store.view"),)),

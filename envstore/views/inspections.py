@@ -24,6 +24,8 @@ def inspect(code):
     if not cabinets.token_ok(current_app.config["SECRET_KEY"], cab["code"], token, date.today(), cab["qr_epoch"]):
         return render_template("inspect_denied.html", cab=cab), 403
     std = cabinets.standard(db, cab["id"])
+    from .. import requisitions as _rq
+    refill = _rq.pending_refill(db, cab["id"])
     if request.method == "POST":
         f = request.form
         counts = {s["item_id"]: f.get(f"cnt_{s['item_id']}", "") for s in std}
@@ -35,7 +37,7 @@ def inspect(code):
         else:
             flash("ส่งผลตรวจแล้ว — รอหัวหน้า (SV) ยืนยัน (ส่งใหม่ได้ก่อนที่หัวหน้าจะกดยืนยัน)")
             return redirect(f"/inspections/{iid}")
-    return render_template("inspect_form.html", cab=cab, std=std, token=token, checks=inspections.CHECKS, conditions=inspections.CONDITIONS, form=request.form)
+    return render_template("inspect_form.html", refill=refill, cab=cab, std=std, token=token, checks=inspections.CHECKS, conditions=inspections.CONDITIONS, form=request.form)
 
 
 @bp.route("/inspections")
@@ -60,7 +62,7 @@ def detail(iid):
     return render_template("inspection_detail.html", s=s, lines=inspections.lines(db, iid), short=inspections.shortages(db, iid), req=req,
                            checks=inspections.CHECKS, conditions=inspections.CONDITIONS, can_confirm=s["status"] == "submitted" and inspections.can_confirm(g.user, s["cab_unit"]),
                            can_request=s["status"] != "superseded" and can(g.user, "inspect.submit"),
-                           can_reopen=s["status"] == "confirmed" and can(g.user, "inspect.reopen"), events=inspections.events(db, iid))
+                           howto=__import__("envstore.appsettings", fromlist=["x"]).get(db, "withdraw_howto"), can_reopen=s["status"] == "confirmed" and can(g.user, "inspect.reopen"), events=inspections.events(db, iid))
 
 
 @bp.route("/inspections/<int:iid>/confirm", methods=["POST"])

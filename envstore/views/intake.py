@@ -146,9 +146,18 @@ def inspectors_index():
 @permission_required("intake.manage")
 def inspectors_save():
     db, f = get_db(), request.form
-    err = inspectors.upsert(db, f.get("employee_id"), f.get("name"), f.get("unit"), 1 if f.get("active", "1") == "1" else 0)
+    err = inspectors.upsert(db, f.get("employee_id"), f.get("name"), f.get("unit"), 1 if f.get("active", "1") == "1" else 0, email=f.get("email", ""))
     flash(err or "บันทึกแล้ว")
     return redirect("/admin/inspectors")
+
+
+@bp.route("/admin/inspectors/choices.txt")
+@permission_required("intake.manage")
+def inspector_choices():
+    """รายการตัวเลือกสำหรับคำถาม «ผู้ตรวจ» ใน Microsoft Forms (วางทีละบรรทัดผ่านปุ่ม Bulk add options) — ผู้ตรวจเลือกชื่อ ไม่ต้องพิมพ์รหัส/ชื่อ"""
+    rows = get_db().execute("SELECT employee_id, name FROM inspectors WHERE active=1 ORDER BY employee_id").fetchall()
+    return Response("\n".join(f"{r['employee_id']} — {r['name']}" for r in rows) + "\n", mimetype="text/plain; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="forms-inspector-choices.txt"'})
 
 
 @bp.route("/admin/inspectors/import", methods=["POST"])

@@ -1,7 +1,10 @@
 """envstore/appsettings.py — ค่าตั้งที่ผู้ดูแลแก้บนเว็บ (ตาราง app_settings)"""
 from __future__ import annotations
 
-DEFAULTS = {"inspection_due_day": "7", "count_due_day": "25", "public_url": "", "audit_pct": "10", "forms_prefill_url": ""}
+DEFAULT_HOWTO = ("วิธีเบิกของ: 1) รอแจ้งเตือน/อีเมลว่าส่วนกลางเตรียมของแล้ว 2) มารับของตามวัน-เวลาที่นัดที่สโตร์กลางแผนกสิ่งแวดล้อม "
+                 "3) สแกน QR บนบิลจ่ายของและกด «ยืนยันรับของ» 4) นำของไปเติมที่ตู้ แล้วสแกน QR ที่ตู้และกด «ยืนยันเติมของแล้ว»")
+DEFAULTS = {"inspection_due_day": "5", "count_due_day": "25", "issue_due_day": "10", "issue_notice_days": "2", "public_url": "", "audit_pct": "10",
+            "forms_prefill_url": "", "withdraw_howto": DEFAULT_HOWTO}
 
 
 def get(db, key: str) -> str:
@@ -23,12 +26,26 @@ def put(db, key: str, value: str) -> None:
 def validate_and_save(db, form) -> list[str]:
     from .ledger import ascii_int, txn
     errors, clean = [], {}
-    for key, lo, hi, label in (("inspection_due_day", 1, 28, "วันสุดท้ายของรอบตรวจ"), ("count_due_day", 1, 28, "วันที่เริ่มเตือนนับสต็อก")):
+    for key, lo, hi, label in (("inspection_due_day", 1, 28, "วันสุดท้ายของรอบตรวจ"), ("count_due_day", 1, 28, "วันที่เริ่มเตือนนับสต็อก"),
+                               ("issue_due_day", 1, 28, "วันสุดท้ายของการตัดจ่ายของ")):
+        if key == "issue_due_day" and key not in form:
+            continue
         n = ascii_int(form.get(key, ""), 2)
         if n is None or not lo <= n <= hi:
             errors.append(f"{label} ต้องเป็นเลข {lo}-{hi}")
         else:
             clean[key] = str(n)
+    if "issue_notice_days" in form:
+        n = ascii_int(form.get("issue_notice_days", ""), 2)
+        if n is None or not 0 <= n <= 14:
+            errors.append("จำนวนวันแจ้งล่วงหน้าก่อนตัดจ่ายต้องเป็นเลข 0-14")
+        else:
+            clean["issue_notice_days"] = str(n)
+    if "withdraw_howto" in form:
+        t = (form.get("withdraw_howto") or "").strip()
+        if len(t) > 800:
+            errors.append("ข้อความวิธีเบิกของยาวเกิน 800 ตัวอักษร")
+        clean["withdraw_howto"] = t or DEFAULT_HOWTO
     if "audit_pct" in form:
         n = ascii_int(form.get("audit_pct", ""), 3)
         if n is None or n > 100:

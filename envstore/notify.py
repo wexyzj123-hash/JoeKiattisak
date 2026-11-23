@@ -32,3 +32,12 @@ def unit_users(db, unit: str, *names):
         return []
     q = ",".join("?" for _ in names)
     return [r[0] for r in db.execute(f"SELECT id FROM users WHERE active=1 AND unit=? AND role IN ({q})", (unit, *names))]
+
+
+def email_only(db, email: str, title: str, link: str, dedupe_key: str) -> int:
+    """ส่งอีเมลอย่างเดียวให้ผู้ที่ไม่มีบัญชีในระบบ (เช่น ผู้ตรวจในทะเบียนที่กรอก Forms) — ซ้ำไม่ได้เพราะมี dedupe_key"""
+    email = (email or "").strip()
+    if not email:
+        return 0
+    cur = db.execute("INSERT OR IGNORE INTO outbox(channel, target, dedupe_key, subject, body) VALUES('email',?,?,?,?)", (email[:200], dedupe_key, title[:200], link[:200]))
+    return cur.rowcount

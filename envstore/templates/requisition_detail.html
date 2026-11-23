@@ -2,13 +2,19 @@
 {% block title %}{{ r['number'] }}{% endblock %}
 {% block body %}
 <h1>{{ r['number'] }} <span class="st st-{{ {'open': 'warn', 'issued': 'ok', 'confirmed': 'ok', 'cancelled': 'gray'}[r['status']] }}">{{ status_th[r['status']] }}</span></h1>
-<p class="muted">ตู้ {{ r['code'] }} {{ r['cab_name'] }} · สร้างเมื่อ {{ r['created_at']|th_datetime }}{% if r['pickup_at'] %} · <strong>นัดรับอุปกรณ์ {{ r['pickup_at']|th_datetime }}</strong>{% endif %} · <a href="/inspections/{{ r['inspection_id'] }}">ผลตรวจต้นทาง</a></p>
-<form method="post" action="/requisitions/{{ r['id'] }}/issue"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-<div class="card table-wrap"><table><tr><th>รายการ</th><th>ขอเบิก</th><th>จ่ายแล้ว</th><th>คงเหลือในสโตร์</th><th>เหตุผล</th>{% if can_manage and r['status'] == 'open' %}<th>จ่ายครั้งนี้</th>{% endif %}</tr>
-{% for l in lines %}<tr><td>{{ l['name_th'] }}</td><td>{{ l['qty_needed']|qty }} {{ l['unit'] }}</td><td>{{ l['qty_issued']|qty }}</td><td>{{ bals[l['item_id']]|qty }}</td><td>{{ l['reason'] }}</td>
-{% if can_manage and r['status'] == 'open' %}<td><input name="iss_{{ l['id'] }}" size="7" inputmode="numeric" aria-label="จ่าย {{ l['name_th'] }}"></td>{% endif %}</tr>{% endfor %}</table></div>
-{% if can_manage and r['status'] == 'open' %}<button type="submit">จ่ายของและตัดสต็อก</button>{% endif %}</form>
-{% if can_manage and r['status'] in ('open', 'issued') %}<form method="post" action="/requisitions/{{ r['id'] }}/pickup"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-<label>นัดวัน-เวลารับของ <input type="datetime-local" name="pickup_at" required></label><button type="submit">บันทึกนัดรับ (แจ้งผู้ตรวจและหัวหน้า)</button></form>{% endif %}
-{% if can_confirm and r['status'] in ('open', 'issued') %}<form method="post" action="/requisitions/{{ r['id'] }}/confirm"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label><input type="checkbox" name="accept_partial" value="1"> รับทราบว่ายังจ่ายไม่ครบ (ใช้เมื่อยืนยันทั้งที่ยังค้าง)</label><button type="submit">ยืนยันว่าเติมของเรียบร้อยแล้ว</button></form>{% endif %}
+<p class="muted">ตู้ {{ r['code'] }} {{ r['cab_name'] }} · สร้างอัตโนมัติเมื่อ {{ r['created_at']|th_datetime }}{% if r['pickup_at'] %} · <strong>นัดรับอุปกรณ์ {{ r['pickup_at']|th_datetime }}</strong>{% endif %} · <a href="/inspections/{{ r['inspection_id'] }}">ผลตรวจต้นทาง</a>{% if r['status'] in ('issued', 'confirmed') %} · <a href="/slip/{{ r['id'] }}?t={{ slip_t }}" target="_blank" rel="noopener">บิลจ่ายของ (QR)</a>{% endif %}</p>
+<div class="card"><strong>วิธีเบิกของ:</strong> {{ howto }}</div>
+{% if can_manage and r['status'] == 'open' %}
+<form method="post" action="/requisitions/{{ r['id'] }}/prepare"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<div class="card table-wrap"><table><tr><th>รายการที่ต้องเบิก</th><th>จำนวน</th><th>คงเหลือในสโตร์</th><th>เหตุผล</th><th>จ่าย/ตัดสต็อกครั้งนี้</th></tr>
+{% for l in lines %}<tr><td>{{ l['name_th'] }}</td><td>{{ l['qty_needed']|qty }} {{ l['unit'] }}</td><td>{{ bals[l['item_id']]|qty }}</td><td>{{ l['reason'] }}</td>
+<td><input name="iss_{{ l['id'] }}" value="{{ [l['qty_needed'] - l['qty_issued'], bals[l['item_id']]]|min }}" size="7" inputmode="numeric" aria-label="จ่าย {{ l['name_th'] }}"></td></tr>{% endfor %}</table></div>
+<label>นัดวัน-เวลามารับของ (ระบบส่งอีเมล/แจ้งเตือน SV ของหน่วยงานทันที) <input type="datetime-local" name="pickup_at" required></label>
+<button type="submit">ยืนยันการเตรียมของ (ตัดสต็อก + แจ้ง SV)</button></form>
+{% else %}
+<div class="card table-wrap"><table><tr><th>รายการที่ต้องเบิก</th><th>จำนวนที่ขอ</th><th>เตรียมให้แล้ว</th><th>เหตุผล</th></tr>
+{% for l in lines %}<tr><td>{{ l['name_th'] }}</td><td>{{ l['qty_needed']|qty }} {{ l['unit'] }}</td><td>{{ l['qty_issued']|qty }}</td><td>{{ l['reason'] }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% if r['received_at'] %}<p>✔ ยืนยันรับของแล้วเมื่อ {{ r['received_at']|th_datetime }}</p>{% endif %}
+{% if can_confirm and r['status'] == 'issued' %}<form method="post" action="/requisitions/{{ r['id'] }}/confirm"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label><input type="checkbox" name="accept_partial" value="1"> รับทราบว่ายังเตรียมของไม่ครบ (ใช้เมื่อยืนยันทั้งที่ยังค้าง)</label><button type="submit">ยืนยันว่าเติมของที่ตู้เรียบร้อยแล้ว</button></form>{% endif %}
 {% endblock %}

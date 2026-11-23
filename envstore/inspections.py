@@ -60,6 +60,12 @@ def submit(db, cabinet_id: int, user_id, counts: dict, conditions: dict, checks,
         for item_id, req, n, cond in lines:
             db.execute("INSERT INTO inspection_lines(inspection_id, item_id, required_qty, counted_qty, condition) VALUES(?,?,?,?,?)", (iid, item_id, req, n, cond))
         notify.push(db, notify.unit_users(db, cab["unit"], "supervisor"), f"ผลตรวจตู้ {cab['code']} รอยืนยัน", f"/inspections/{iid}", f"insp-submitted-{iid}")
+        from . import requisitions
+        rid = requisitions.ensure_for_inspection(db, iid, user_id)               # ตรวจเสร็จ → ของขาดทำใบเบิกอัตโนมัติ + แจ้งส่วนกลางให้จัดเตรียมของ
+        if rid:
+            short = shortages(db, iid)
+            names = ", ".join(f"{x['name_th'].split(' ')[0]} {x['qty']:,}" for x in short[:6])
+            notify.push(db, notify.roles(db, "storekeeper", "admin"), f"ใบเบิกอัตโนมัติ ตู้ {cab['code']}: {names} — กรุณาเตรียมของและกดยืนยัน", f"/requisitions/{rid}", f"req-new-{rid}", teams=True)
     return iid, []
 
 

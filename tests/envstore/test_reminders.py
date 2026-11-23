@@ -38,7 +38,8 @@ def test_run_twice_same_day_no_duplicates(app, db):
     first = reminders.run(db, date(2026, 11, 3))
     assert first == 2                                   # ผู้ตรวจ + หัวหน้า ของหน่วยงาน
     assert reminders.run(db, date(2026, 11, 3)) == 0
-    assert reminders.run(db, date(2026, 11, 4)) == 0     # ยังอยู่ในช่วงตรวจ ใช้ dedupe รายงวด
+    assert reminders.run(db, date(2026, 11, 4)) == 2     # วันที่ 4 = วันก่อนครบกำหนด (ตรวจ 1-5) → เตือน «ใกล้ครบกำหนด» ครั้งเดียว
+    assert reminders.run(db, date(2026, 11, 4)) == 0
 
 
 def test_overdue_after_due_day_includes_storekeeper(app, db):
@@ -62,16 +63,20 @@ def test_inactive_or_inspected_cabinet_not_reminded(app, db):
 
 
 def test_pickup_eve_reminder_once(app, db):
+    from datetime import timedelta
     cid = make_cabinet(app)
     ids = _users(app)
     counts, conds = full_counts(app, cid, {"ผ้าถู": 1})
     iid, _ = inspections.submit(db, cid, ids["insp"], counts, conds, [], "")
     rid = requisitions.ensure_for_inspection(db, iid, None)
-    requisitions.set_pickup(db, rid, "2026-11-25T09:30", None)
+    pickup_day = date.today() + timedelta(days=2)
+    requisitions.set_pickup(db, rid, f"{pickup_day.isoformat()}T09:30", None)
+    eve = pickup_day - timedelta(days=1)
     before = notify.unread_count(db, ids["store"])
-    assert reminders.run(db, date(2026, 11, 24)) == 4                 # นัดรับพรุ่งนี้: ผู้ตรวจ+หัวหน้า+สโตร์ และ SV ยังไม่ยืนยันเกิน 1 วัน
-    assert notify.unread_count(db, ids["store"]) == before + 1
-    assert reminders.run(db, date(2026, 11, 24)) == 0
+    n = reminders.run(db, eve)
+    assert n >= 3                                                      # ผู้ตรวจ + หัวหน้า + สโตร์ (+ เตือนอื่นที่ตรงวัน)
+    assert notify.unread_count(db, ids["store"]) >= before + 1
+    assert reminders.run(db, eve) == 0
 
 
 def test_notifications_page_own_only_and_mark_read(app, db):

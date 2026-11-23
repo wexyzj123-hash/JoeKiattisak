@@ -3,6 +3,8 @@
 {% block body %}
 <h1>ตรวจตู้ {{ cab['code'] }} — {{ cab['name_th'] }}</h1>
 <p class="muted">{{ cab['plant'] }} · นับ «จำนวนที่สมบูรณ์ใช้งานได้» ของแต่ละรายการ · ส่งใหม่ได้จนกว่าหัวหน้า (SV) จะยืนยัน</p>
+{% if refill %}<div class="card"><h2>มีของที่ส่วนกลางเตรียมไว้ให้ตู้นี้ — เติมเสร็จแล้วกดยืนยันที่นี่</h2>{% for q in refill %}<p>{{ q['number'] }} · นัดรับ {{ q['pickup_at']|th_datetime if q['pickup_at'] else '-' }} · <a href="/requisitions/{{ q['id'] }}">ดูรายการ</a></p>
+<form method="post" action="/requisitions/{{ q['id'] }}/confirm"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label><input type="checkbox" name="accept_partial" value="1"> รับทราบว่ายังไม่ครบ</label><button type="submit">ยืนยันเติมของที่ตู้นี้แล้ว ({{ q['number'] }})</button></form>{% endfor %}</div>{% endif %}
 <form method="post" action="/inspect/{{ cab['code'] }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="t" value="{{ token }}">
 {% for s in std %}<div class="card"><h3>{{ s['name_th'] }} <span class="muted">มาตรฐาน ≥ {{ s['required_qty']|qty }} {{ s['unit'] }}</span></h3>
 <label>จำนวนที่สมบูรณ์ ({{ s['unit'] }}) <input name="cnt_{{ s['item_id'] }}" value="{{ form.get('cnt_' ~ s['item_id'], '') }}" inputmode="numeric" required></label>

@@ -6,7 +6,7 @@ from datetime import date, datetime
 from . import inspections, ledger, notify
 from .ledger import parse_qty, txn
 
-STATUS_TH = {"open": "รอจ่ายของ", "issued": "จ่ายของแล้ว", "confirmed": "เติมของเรียบร้อย", "cancelled": "ยกเลิก"}
+STATUS_TH = {"open": "รอส่วนกลางเตรียมของ", "issued": "เตรียมของ/ตัดจ่ายแล้ว รอรับ-เติม", "confirmed": "เติมของเรียบร้อย", "cancelled": "ยกเลิก"}
 
 
 def _number(db, today=None) -> str:
@@ -133,3 +133,72 @@ def confirm_restock(db, rid: int, actor, accept_partial: bool = False) -> list[s
             return ["ยังจ่ายของไม่ครบตามที่ขอ — ถ้ารับทราบว่าส่วนที่ค้างจะไม่ถูกจ่ายในใบนี้ ให้ติ๊ก «รับทราบว่ายังไม่ครบ» แล้วกดยืนยันอีกครั้ง"]
         db.execute("UPDATE requisitions SET status='confirmed', confirmed_by=?, confirmed_at=datetime('now','localtime') WHERE id=?", (actor["id"] if actor is not None else None, rid))
     return []
+
+
+# ---------------- เตรียมของ (ตัดจ่าย) + บิลจ่าย + ยืนยันรับของ ----------------
+import hashlib
+import hmac
+
+
+def slip_token(secret: str, rid: int, number: str) -> str:
+    return hmac.new(str(secret).encode(), f"slip|{rid}|{number}".encode(), hashlib.sha256).hexdigest()[:16]
+
+
+def slip_ok(secret: str, r, token: str) -> bool:
+    token = token or ""
+    return token.isascii() and hmac.compare_digest(token, slip_token(secret, r["id"], r["number"]))
+
+
+def _unit_recipients(db, r) -> list[int]:
+    who = [r["inspector_id"]] if r["inspector_id"] else []
+    return who + notify.unit_users(db, r["cab_unit"], "supervisor")
+
+
+def prepare(db, rid: int, qtys: dict, pickup_at: str, *, user_id) -> list[str]:
+    """ยืนยันการเตรียมของ = ตัดจ่ายสต็อกตามจำนวนที่ใส่ + กำหนดวัน-เวลามารับ → แจ้ง SV แผนกนั้น (แอป+อีเมลอัตโนมัติ) พร้อมบิลจ่าย
+    และแจ้งส่วนกลางถ้าต้องซื้อเติมสต็อก; ทำทั้งหมดหรือไม่ทำเลย"""
+    from . import reorder
+    try:
+        when = datetime.fromisoformat((pickup_at or "").strip())
+    except ValueError:
+        return ["ต้องระบุวัน-เวลานัดรับของให้ถูกต้อง"]
+    with txn(db):
+        r = get(db, rid)
+        if r is None or r["status"] != "open":
+            return ["เตรียมของไม่ได้ในสถานะปัจจุบันของใบเบิก"]
+        errors = issue(db, rid, qtys, user_id=user_id)
+        if errors:
+            return errors
+        db.execute("UPDATE requisitions SET status='issued', issued_at=COALESCE(issued_at, datetime('now','localtime')), pickup_at=?, prepared_at=datetime('now','localtime'), prepared_by=?, issued_by=? WHERE id=?",
+                   (when.strftime("%Y-%m-%d %H:%M"), user_id, user_id, rid))
+        got = {l["name_th"]: l["qty_issued"] for l in lines(db, rid) if l["qty_issued"]}
+        short = [f"{l['name_th'].split(' ')[0]} ค้าง {l['qty_needed'] - l['qty_issued']:,}" for l in lines(db, rid) if l["qty_issued"] < l["qty_needed"]]
+        msg = f"ส่วนกลางเตรียมของตู้ {r['code']} แล้ว ({r['number']}) มารับวันที่ {when:%d/%m/%Y} เวลา {when:%H:%M}" + (f" · ยังไม่ครบ: {', '.join(short)}" if short else "")
+        notify.push(db, _unit_recipients(db, r), msg, f"/requisitions/{rid}", f"req-prepared-{rid}-{when:%Y%m%d%H%M}")
+        for emp in db.execute("SELECT email FROM inspectors i JOIN inspections s ON s.employee_id=i.employee_id WHERE s.id=? AND i.email<>''", (r["inspection_id"],)):
+            notify.email_only(db, emp[0], msg, f"/requisitions/{rid}", f"req-prepared-{rid}-{when:%Y%m%d%H%M}-insp")
+        buy = reorder.suggestions(db)
+        if buy:
+            names = ", ".join(f"{b['name_th'].split(' ')[0]} {b['qty']:,}" for b in buy[:6])
+            notify.push(db, notify.roles(db, "storekeeper", "admin"), f"หลังตัดจ่าย {r['number']} ต้องซื้อเติมสต็อก {len(buy)} รายการ: {names}", "/rfq/suggest", f"buy-after-{rid}", teams=True)
+    return []
+
+
+def receive(db, rid: int, actor) -> list[str]:
+    """ผู้มารับสแกน QR บนบิลจ่ายแล้วกด «ยืนยันรับของ»"""
+    with txn(db):
+        r = get(db, rid)
+        if r is None or r["status"] != "issued":
+            return ["ใบเบิกนี้ยังไม่ได้เตรียมของหรือปิดไปแล้ว"]
+        if r["received_at"]:
+            return ["ใบเบิกนี้ยืนยันรับของไปแล้ว"]
+        if not can_confirm_restock(r, actor):
+            return ["คุณยืนยันรับของใบนี้ไม่ได้ (ต้องเป็นผู้ตรวจ/หัวหน้าของตู้นี้ และไม่ใช่ผู้จ่ายของ)"]
+        db.execute("UPDATE requisitions SET received_at=datetime('now','localtime'), received_by=? WHERE id=?", (actor["id"], rid))
+        notify.push(db, notify.roles(db, "storekeeper"), f"{actor['name'] if 'name' in actor.keys() else 'ผู้รับ'} ยืนยันรับของตามบิล {r['number']} แล้ว", f"/requisitions/{rid}", f"req-received-{rid}")
+    return []
+
+
+def pending_refill(db, cabinet_id: int):
+    """ใบเบิกของตู้ที่ส่วนกลางเตรียมของแล้วและรอผู้ตรวจ/SV กดยืนยันเติมที่ตู้"""
+    return db.execute("SELECT r.* FROM requisitions r WHERE r.cabinet_id=? AND r.status='issued' ORDER BY r.id", (cabinet_id,)).fetchall()

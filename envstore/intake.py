@@ -63,6 +63,11 @@ def normalize(db, raw: dict) -> dict:
         field = next((f for f, al in ALIASES.items() if kk in al), None)
         if field:
             n[field] = v
+            if field == "employee_id" and v:                                  # ตัวเลือก «รหัส — ชื่อ» จาก Forms: เอาเฉพาะรหัส, ชื่อเติมให้ถ้ายังว่าง
+                code, _, rest = v.replace("—", " ").replace(" - ", " ").partition(" ")
+                n["employee_id"] = code.strip()
+                if rest.strip() and not n["name"]:
+                    n["name"] = rest.strip(" -—")[:MAX_FIELD]
             continue
         m = re.fullmatch(r"(cnt|cond)(eq\d+)", kk)
         if m and m.group(2) in by_code:
