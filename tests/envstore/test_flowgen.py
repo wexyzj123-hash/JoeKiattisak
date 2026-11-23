@@ -75,3 +75,17 @@ def test_cli_generates_files(tmp_path, monkeypatch):
     r = subprocess.run([sys.executable, os.path.join(root, "tools", "make_powerautomate.py"), str(tmp_path / "out")], capture_output=True, text=True, env=env, cwd=root)
     assert r.returncode == 0, r.stderr
     assert (tmp_path / "out" / "powerautomate-mapping.csv").exists() and json.loads((tmp_path / "out" / "envstore-forms-to-sharepoint.flow.json").read_text(encoding="utf-8"))
+
+
+def test_list_template_csv_header_is_column_names_with_title_first(db):
+    import csv, io
+    rows = list(csv.reader(io.StringIO(flowgen.list_template_csv(db))))
+    head, sample = rows[0], rows[1]
+    assert head[0] == "Title" and {"EmployeeId", "Cnt_EQ_01", "Cond_EQ_01", "Checks", "Note", "ResponseId"} <= set(head)
+    assert len(head) == len(set(head)) == len(sample) and all(re.fullmatch(r"[A-Za-z0-9_]+", h) for h in head)
+
+
+def test_list_template_route(app):
+    r = login(app, "storekeeper").get("/intake/sharepoint-list-template.csv")
+    assert r.status_code == 200 and r.get_data(as_text=True).lstrip("﻿").startswith("Title,EmployeeId")
+    assert login(app, "viewer").get("/intake/sharepoint-list-template.csv").status_code == 403

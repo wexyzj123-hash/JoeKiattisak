@@ -122,6 +122,13 @@ def powerautomate_mapping():
     return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="powerautomate-mapping.csv"'})
 
 
+@bp.route("/intake/sharepoint-list-template.csv")
+@permission_required("intake.manage")
+def sharepoint_list_template():
+    return Response("\ufeff" + flowgen.list_template_csv(get_db()), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="sharepoint-list-template.csv"'})
+
+
 @bp.route("/intake/powerautomate-flow.json")
 @permission_required("intake.manage")
 def powerautomate_flow():

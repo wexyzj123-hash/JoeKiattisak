@@ -111,5 +111,19 @@ def mapping_csv_rows(db) -> list[list[str]]:
     return out
 
 
+def list_template_csv(db) -> str:
+    """CSV แม่แบบสำหรับ Microsoft Lists «นำเข้าจาก CSV»: แถวหัว = ชื่อคอลัมน์ (ชื่อภายใน) แถวที่สองเป็นตัวอย่าง — คอลัมน์แรก (Title) เก็บ Response ID"""
+    import csv
+    import io
+    cols = [r["column"] for r in mapping(db)]
+    head = ["Title"] + cols
+    sample = ["EXAMPLE-DELETE-ME"] + ["" for _ in cols]
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(head)
+    w.writerow(sample)
+    return buf.getvalue()
+
+
 def definition_json(db) -> str:
     return json.dumps(flow_definition(db), ensure_ascii=False, indent=2)
