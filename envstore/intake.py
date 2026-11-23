@@ -360,10 +360,17 @@ def pull(db, client, secret: str, now: datetime | None = None) -> dict:
         except GraphResync:
             items, new_link = client.delta_items(None)
         out["fetched"] = len(items)
+        try:                                                                  # รายการที่นำเข้าจาก CSV มีชื่อภายใน field_N → แปลงเป็นชื่อที่แสดง (EmployeeId ฯลฯ)
+            names = client.column_names()
+        except Exception:  # noqa: BLE001 — อ่านรายชื่อคอลัมน์ไม่ได้ก็ใช้ชื่อภายในตามเดิม
+            names = {}
         batch = []
         for it in items:
             f = it.get("fields") or {}
             raw = dict(f) if isinstance(f, dict) else {}
+            for internal, shown in names.items():
+                if internal in raw and shown not in raw:
+                    raw[shown] = raw[internal]
             raw.setdefault("created", it.get("createdDateTime", ""))
             rid_resp = next((_clip(v) for k, v in raw.items() if _k(k) in ALIASES["response_id"] and v not in (None, "")), "")
             batch.append({"external_id": f"resp:{rid_resp[:60]}" if rid_resp else f"graph:{it.get('id')}", "source": "graph", "raw": raw})

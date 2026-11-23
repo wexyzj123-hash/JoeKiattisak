@@ -200,3 +200,23 @@ def test_m365_settings_validation(db, field, val):
     form[field] = val
     assert m365cfg.save(db, form, SECRET)
     assert appsettings.get(db, "m365.tenant_id") == ""
+
+
+def test_columns_with_field_n_internal_names_are_mapped_by_display_name(db, ready):
+    """รายการที่สร้างจาก CSV มีชื่อภายใน field_1... — ระบบต้องอ่านโดยใช้ชื่อที่แสดงได้"""
+    good = raw(db, ready)
+    keys = list(good.keys())
+    internal = {k: f"field_{i}" for i, k in enumerate(keys, 1)}
+    fields = {internal[k]: v for k, v in good.items()}
+    base = G + "/v1.0/sites/contoso.sharepoint.com,aaa,bbb/lists/22222222-2222-2222-2222-222222222222"
+    cols = json.dumps({"value": [{"name": internal[k], "displayName": k} for k in keys]}).encode()
+    http = Fake([("POST", "https://login", tok()), ("GET", base + "/columns", (200, {}, cols)), ("GET", G, page([item(1, **fields)], delta=G + "/v1.0/D"))])
+    res = intake.pull(db, client(http), SECRET)
+    assert res["status"] == "ok" and res["accepted"] == 1
+
+
+def test_columns_failure_falls_back_to_internal_names(db, ready):
+    good = raw(db, ready)
+    http = Fake([("POST", "https://login", tok()), ("GET", G + "/v1.0/sites/contoso.sharepoint.com,aaa,bbb/lists/22222222-2222-2222-2222-222222222222/columns", (403, {}, b"")),
+                 ("GET", G, page([item(1, **good)], delta=G + "/v1.0/D"))])
+    assert intake.pull(db, client(http), SECRET)["accepted"] == 1

@@ -101,6 +101,23 @@ class GraphClient:
             raise GraphError("http", status)
         raise GraphError("retries", 0)
 
+    def column_names(self) -> dict[str, str]:
+        """internal name → ชื่อที่แสดง ของคอลัมน์ในรายการ (รายการที่สร้างจาก CSV จะมีชื่อภายในเป็น field_1, field_2 ...)"""
+        base = f"https://{GRAPH_HOST}/v1.0/sites/{urllib.parse.quote(self.site_id, safe=',.-')}/lists/{urllib.parse.quote(self.list_id, safe='-')}"
+        url, out = f"{base}/columns?$select=name,displayName&$top=200", {}
+        for _ in range(10):
+            page = self._get(url)
+            for c in page.get("value", []):
+                if isinstance(c, dict) and c.get("name") and c.get("displayName"):
+                    out[str(c["name"])] = str(c["displayName"])
+            nxt = page.get("@odata.nextLink")
+            if not nxt:
+                break
+            if not _host_ok(nxt, GRAPH_HOST):
+                raise GraphError("bad_host")
+            url = nxt
+        return out
+
     def delta_items(self, delta_link: str | None = None):
         """คืน (รายการ, deltaLink ใหม่) — รายการที่ถูกลบ (@removed) ไม่รวม"""
         base = f"https://{GRAPH_HOST}/v1.0/sites/{urllib.parse.quote(self.site_id, safe=',.-')}/lists/{urllib.parse.quote(self.list_id, safe='-')}"
