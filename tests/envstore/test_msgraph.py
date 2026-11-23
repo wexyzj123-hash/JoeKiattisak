@@ -220,3 +220,17 @@ def test_columns_failure_falls_back_to_internal_names(db, ready):
     http = Fake([("POST", "https://login", tok()), ("GET", G + "/v1.0/sites/contoso.sharepoint.com,aaa,bbb/lists/22222222-2222-2222-2222-222222222222/columns", (403, {}, b"")),
                  ("GET", G, page([item(1, **good)], delta=G + "/v1.0/D"))])
     assert intake.pull(db, client(http), SECRET)["accepted"] == 1
+
+
+def test_site_path_form_is_accepted_and_builds_graph_url(db):
+    from envstore import m365cfg
+    form = {"tenant_id": "contoso.onmicrosoft.com", "client_id": "11111111-1111-1111-1111-111111111111", "client_secret": "S", "site_id": "contoso.sharepoint.com:/sites/AIAT-DXChampion",
+            "list_id": "22222222-2222-2222-2222-222222222222"}
+    assert m365cfg.save(db, form, "k") == []
+    for bad in ("contoso.sharepoint.com:/sites/a b", "evil.com:/sites/../x", "contoso.sharepoint.com:/teams/x"):
+        assert m365cfg.save(db, dict(form, site_id=bad), "k")
+    c = GraphClient("t", "11111111-1111-1111-1111-111111111111", "S", "contoso.sharepoint.com:/sites/AIAT-DXChampion", "22222222-2222-2222-2222-222222222222", http=None)
+    assert c._base() == G + "/v1.0/sites/contoso.sharepoint.com:/sites/AIAT-DXChampion:/lists/22222222-2222-2222-2222-222222222222"
+    http = Fake([("POST", "https://login", tok()), ("GET", G + "/v1.0/sites/contoso.sharepoint.com:/sites/AIAT-DXChampion:/lists/22222222-2222-2222-2222-222222222222/items/delta", page([], delta=G + "/d"))])
+    c2 = GraphClient("contoso.onmicrosoft.com", "11111111-1111-1111-1111-111111111111", "S", "contoso.sharepoint.com:/sites/AIAT-DXChampion:", "22222222-2222-2222-2222-222222222222", http=http, sleep=lambda s: None)
+    assert c2.delta_items()[1] == G + "/d"

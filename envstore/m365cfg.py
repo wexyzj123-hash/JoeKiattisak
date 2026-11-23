@@ -12,6 +12,7 @@ FIELDS = ("tenant_id", "client_id", "site_id", "list_id")
 TENANT_RE = re.compile(r"^[A-Za-z0-9.-]{3,100}$")
 GUID_RE = re.compile(r"^[0-9a-fA-F-]{36}$")
 SITE_RE = re.compile(r"^[A-Za-z0-9.,-]{3,300}$")
+SITE_PATH_RE = re.compile(r"^[A-Za-z0-9.-]{3,100}:/sites/[A-Za-z0-9._-]{1,100}:?$")           # รูปแบบ host:/sites/ชื่อไซต์ (Graph รับแทน Site ID แบบ 3 ส่วน)
 
 
 def _k(name): return f"m365.{name}"
@@ -42,7 +43,7 @@ def save(db, form, secret_key: str) -> list[str]:
         errors.append("Tenant ID ไม่ถูกต้อง")
     if g("client_id") and not GUID_RE.match(g("client_id")):
         errors.append("Client ID ต้องเป็น GUID")
-    if g("site_id") and not SITE_RE.match(g("site_id")):
+    if g("site_id") and not (SITE_RE.match(g("site_id")) or SITE_PATH_RE.match(g("site_id"))):
         errors.append("Site ID ไม่ถูกต้อง")
     if g("list_id") and not GUID_RE.match(g("list_id")):
         errors.append("List ID ต้องเป็น GUID")

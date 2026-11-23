@@ -44,7 +44,7 @@
 2. Certificates & secrets → สร้าง Client Secret (จดค่าที่แสดงครั้งเดียว)
 3. API permissions → Microsoft Graph → Application permissions → `Sites.Selected` → Grant admin consent
 4. ให้สิทธิ์อ่านเฉพาะไซต์: เรียก Graph `POST /sites/{site-id}/permissions` ด้วยสิทธิ์ผู้ดูแล โดยกำหนดบทบาท `read` ให้แอปนี้
-5. หา **Site ID** (`GET /sites/{hostname}:/sites/{ชื่อไซต์}` ได้รูป `contoso.sharepoint.com,<guid>,<guid>`) และ **List ID** (`GET /sites/{site-id}/lists?$filter=displayName eq 'EnvStoreInspections'`)
+5. หา **Site ID** — ใส่ได้ 2 แบบ: (ก) แบบสั้น `aisingroupap01.sharepoint.com:/sites/AIAT-DXChampion` (ไม่ต้องหา GUID) หรือ (ข) แบบ 3 ส่วนจาก Graph. ต่อไปนี้คือวิธี (ข): หา **Site ID** (`GET /sites/{hostname}:/sites/{ชื่อไซต์}` ได้รูป `contoso.sharepoint.com,<guid>,<guid>`) และ **List ID** (`GET /sites/{site-id}/lists?$filter=displayName eq 'EnvStoreInspections'`)
 
 ## 6) ตั้งค่าในระบบ
 เมนู **เชื่อม Microsoft 365** (ผู้ดูแลระบบ): กรอก Tenant ID, Client ID, Client Secret (เขียนอย่างเดียว เก็บเข้ารหัส ไม่แสดงกลับ), Site ID, List ID → ติ๊ก «เปิดดึงอัตโนมัติ» → «ทดสอบขอ token»

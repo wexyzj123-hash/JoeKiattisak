@@ -101,9 +101,18 @@ class GraphClient:
             raise GraphError("http", status)
         raise GraphError("retries", 0)
 
+    def _base(self) -> str:
+        site = self.site_id
+        if ":/" in site:                                                       # host:/sites/ชื่อ → host:/sites/ชื่อ:  (ต้องปิดด้วย : ก่อนต่อ /lists)
+            site = site.rstrip(":") + ":"
+            q = urllib.parse.quote(site, safe=",.-:/")
+        else:
+            q = urllib.parse.quote(site, safe=",.-")
+        return f"https://{GRAPH_HOST}/v1.0/sites/{q}/lists/{urllib.parse.quote(self.list_id, safe='-')}"
+
     def column_names(self) -> dict[str, str]:
         """internal name → ชื่อที่แสดง ของคอลัมน์ในรายการ (รายการที่สร้างจาก CSV จะมีชื่อภายในเป็น field_1, field_2 ...)"""
-        base = f"https://{GRAPH_HOST}/v1.0/sites/{urllib.parse.quote(self.site_id, safe=',.-')}/lists/{urllib.parse.quote(self.list_id, safe='-')}"
+        base = self._base()
         url, out = f"{base}/columns?$select=name,displayName&$top=200", {}
         for _ in range(10):
             page = self._get(url)
@@ -120,7 +129,7 @@ class GraphClient:
 
     def delta_items(self, delta_link: str | None = None):
         """คืน (รายการ, deltaLink ใหม่) — รายการที่ถูกลบ (@removed) ไม่รวม"""
-        base = f"https://{GRAPH_HOST}/v1.0/sites/{urllib.parse.quote(self.site_id, safe=',.-')}/lists/{urllib.parse.quote(self.list_id, safe='-')}"
+        base = self._base()
         url = delta_link or f"{base}/items/delta"
         items, link = [], None
         for _ in range(MAX_PAGES):
