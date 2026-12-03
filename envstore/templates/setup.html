@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}ตั้งผู้ดูแลระบบคนแรก · Environment Store{% endblock %}
-{% block body %}
-<div class="card" style="max-width:420px;margin:8vh auto">
+{% block shell %}
+<div class="auth-form-panel" style="min-height:100vh"><div class="card auth-card">
   <h1>ตั้งผู้ดูแลระบบคนแรก</h1><p class="muted">ยังไม่มีบัญชีผู้ดูแล — สร้างบัญชีแรกที่นี่ (ทำได้ครั้งเดียว)</p>
   {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
   <form method="post" action="/setup">
@@ -12,5 +12,5 @@
     <label>ยืนยันรหัสผ่าน <input name="password2" type="password" autocomplete="new-password" required></label>
     <button type="submit">สร้างบัญชี</button>
   </form>
-</div>
+</div></div>
 {% endblock %}

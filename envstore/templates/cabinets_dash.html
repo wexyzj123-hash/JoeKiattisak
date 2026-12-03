@@ -3,16 +3,17 @@
 {% block body %}
 <h1>แดชบอร์ดรวม — สถานะคงเหลือทุกตู้</h1>
 <p class="muted">ตัวเลข = นับได้ (สมบูรณ์) / มาตรฐาน · ข้อความสถานะกำกับทุกช่อง (ไม่พึ่งสีอย่างเดียว)</p>
-<form method="get" action="/cabinets" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+<form method="get" action="/cabinets" class="toolbar">
   <label>งวด <input type="month" name="period" value="{{ m.period }}"></label>
   <label>โรงงาน <select name="plant"><option value="">ทุกโรงงาน</option>{% for p in plants %}<option value="{{ p }}"{{ ' selected' if p == plant }}>{{ p }}</option>{% endfor %}</select></label>
-  <button type="submit">แสดง</button> <a href="/cabinets/export.xlsx?period={{ m.period }}&plant={{ plant|urlencode }}">ส่งออก Excel</a>
+  <button type="submit">แสดง</button> <a class="btn ghost" href="/cabinets/export.xlsx?period={{ m.period }}&plant={{ plant|urlencode }}">ส่งออก Excel</a>
 </form>
-<div class="kpis">
-  <div class="kpi"><span class="kpi-n">{{ k.total }}</span><span class="kpi-l">ตู้ทั้งหมด (งวดปัจจุบัน {{ k.inspected }} ตรวจแล้ว)</span></div>
-  <div class="kpi kpi-warn"><span class="kpi-n">{{ k.short }}</span><span class="kpi-l">ตู้ที่ขาดของ</span></div>
-  <div class="kpi kpi-danger"><span class="kpi-n">{{ k.overdue }}</span><span class="kpi-l">เกินกำหนดยังไม่ส่ง</span></div>
-  <div class="kpi"><span class="kpi-n">{{ k.await_confirm }}</span><span class="kpi-l">รอ SV ยืนยัน · ใบขอเบิกค้าง {{ k.open_req }}</span></div>
+<div class="kpis k4">
+  <div class="kpi"><span class="kpi-ic">{{ icon('shield', 22) }}</span><span class="kpi-n">{{ k.total }}</span><span class="kpi-l">ตู้ทั้งหมด · ตรวจแล้ว {{ k.inspected }}</span></div>
+  <div class="kpi kpi-warn"><span class="kpi-ic">{{ icon('alert', 22) }}</span><span class="kpi-n">{{ k.short }}</span><span class="kpi-l">ตู้ที่ขาดของ</span></div>
+  <div class="kpi kpi-danger"><span class="kpi-ic">{{ icon('clock', 22) }}</span><span class="kpi-n">{{ k.overdue }}</span><span class="kpi-l">เกินกำหนดยังไม่ส่ง</span></div>
+  <div class="kpi"><span class="kpi-ic">{{ icon('file', 22) }}</span><span class="kpi-n">{{ k.await_confirm }}</span><span class="kpi-l">รอ SV ยืนยัน · ใบเบิกค้าง {{ k.open_req }}</span></div>
+</div>
 </div>
 <div class="card table-wrap"><table><tr><th>ตู้</th>{% for i in m['items'] %}<th>{{ i.name }}</th>{% endfor %}<th>ตรวจล่าสุด</th><th>สถานะ</th></tr>
 {% for r in m.rows %}<tr><td><strong>{{ r.cab['code'] }}</strong><br><small class="muted">{{ r.cab['plant'] }}</small></td>

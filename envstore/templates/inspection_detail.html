@@ -6,11 +6,11 @@
 <div class="card table-wrap"><table><tr><th>รายการ</th><th>มาตรฐาน</th><th>นับได้ (สมบูรณ์)</th><th>สภาพ</th><th>ผล</th></tr>
 {% for l in lines %}<tr><td>{{ l['name_th'] }}</td><td>{{ l['required_qty']|qty }} {{ l['unit'] }}</td><td>{{ l['counted_qty']|qty }}</td><td>{{ conditions.get(l['condition'], '') }}</td>
 <td>{% if l['counted_qty'] < l['required_qty'] %}<span class="st st-bad">ขาด {{ (l['required_qty'] - l['counted_qty'])|qty }}</span>{% else %}<span class="st st-ok">ครบ</span>{% endif %}</td></tr>{% endfor %}</table></div>
-<div class="card"><strong>องค์ประกอบของตู้ที่เรียบร้อย:</strong> {% set done = (s['checks'] or '').split(',') %}{% for k, v in checks %}{{ '✔' if k in done else '✘' }} {{ v }} · {% endfor %}{% if s['note'] %}<br>หมายเหตุ: {{ s['note'] }}{% endif %}</div>
+<div class="card"><strong>องค์ประกอบของตู้ที่เรียบร้อย:</strong> {% set done = (s['checks'] or '').split(',') %}<div class="chks">{% for k, v in checks %}<span class="chk {{ 'yes' if k in done else 'no' }}">{{ '✔' if k in done else '✘' }} {{ v }}</span>{% endfor %}</div>{% if s['note'] %}<br>หมายเหตุ: {{ s['note'] }}{% endif %}</div>
 {% if short %}<div class="card"><strong>ของที่ขาด/ต้องเบิก:</strong> {% for x in short %}{{ x['name_th'] }} {{ x['qty']|qty }} {{ x['unit'] }}{{ ' · ' if not loop.last }}{% endfor %}<br><span class="muted">{{ howto }}</span></div>{% endif %}
-{% if req %}<p>ใบขอเบิก: <a href="/requisitions/{{ req['id'] }}">{{ req['number'] }}</a></p>{% elif short and can_request %}
+<div class="actions">{% if req %}<p class="inline">ใบขอเบิก: <a href="/requisitions/{{ req['id'] }}">{{ req['number'] }}</a></p>{% elif short and can_request %}
 <form method="post" action="/inspections/{{ s['id'] }}/request"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">ขอเบิกของที่ขาด ({{ short|length }} รายการ)</button></form>{% endif %}
-<p><a href="/inspections/{{ s['id'] }}/print" target="_blank" rel="noopener">พิมพ์ใบผลตรวจ (มีช่องลงนาม)</a></p>
+<a class="btn ghost" href="/inspections/{{ s['id'] }}/print" target="_blank" rel="noopener">พิมพ์ใบผลตรวจ (มีช่องลงนาม)</a></div>
 {% if events %}<div class="card"><strong>ประวัติ:</strong> {% for e in events %}{{ e['at']|th_datetime }} · {{ {'confirmed': 'SV ยืนยัน', 'reopened': 'ส่วนกลางเปิดแก้ไข'}.get(e['kind'], e['kind']) }} โดย {{ e['user_name'] or '' }}{% if e['reason'] %} — {{ e['reason'] }}{% endif %}<br>{% endfor %}</div>{% endif %}
 {% if can_reopen %}<form method="post" action="/inspections/{{ s['id'] }}/reopen"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label>เปิดผลตรวจเพื่อแก้ไข — เหตุผล <input name="reason" maxlength="300" required></label><button type="submit">เปิดผลตรวจ</button></form>{% endif %}
 {% if can_confirm %}<form method="post" action="/inspections/{{ s['id'] }}/confirm"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">หัวหน้า (SV) ยืนยันผลตรวจ</button></form>{% endif %}
