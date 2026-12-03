@@ -33,3 +33,29 @@ def build(db, cabinet_code: str, secret: str, employee_id: str = "EMP123", name:
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def workbook_template(db) -> bytes:
+    """ไฟล์ Excel เปล่าที่มีตาราง «Responses» หัวคอลัมน์ตรงกับชื่อคำถามของฟอร์ม — ใช้เป็นปลายทางของ Power Automate («Add a row into a table»)"""
+    from openpyxl import Workbook
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.table import Table, TableStyleInfo
+    head = ["ResponseId", "Completion time", "รหัสพนักงาน", "ชื่อ-นามสกุล", "ตู้ที่ตรวจ", "รหัสยืนยันจาก QR"]
+    for r in db.execute("SELECT name_th, unit, consumable FROM items WHERE active=1 ORDER BY sort, id"):
+        head.append(f"{r['name_th']} ({r['unit']})")
+        if not r["consumable"]:
+            head.append(f"สภาพ{r['name_th']}")
+    head += ["องค์ประกอบมาตรฐาน", "หมายเหตุ"]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Responses"
+    ws.append(head)
+    ws.append([None] * len(head))
+    t = Table(displayName="Responses", ref=f"A1:{get_column_letter(len(head))}2")
+    t.tableStyleInfo = TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)
+    ws.add_table(t)
+    for i in range(1, len(head) + 1):
+        ws.column_dimensions[get_column_letter(i)].width = 22
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

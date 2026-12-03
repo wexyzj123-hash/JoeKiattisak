@@ -168,3 +168,26 @@ def test_settings_page_saves_qr_mode(app, db):
     assert r.status_code in (200, 302)
     from envstore import appsettings
     assert appsettings.get(connect(app.config["DATABASE"]), "qr_mode") == "monthly"
+
+
+def test_checks_accept_json_array_from_power_automate(db):
+    assert intake._checks_keys('["ป้ายบ่งชี้ชัดเจน","เบอร์โทรฉุกเฉินติดอยู่"]') == ["sign", "phone"]
+    assert intake._checks_keys("ป้ายบ่งชี้ชัดเจน;เบอร์โทรฉุกเฉินติดอยู่") == ["sign", "phone"]
+    assert intake._checks_keys("[ไม่ใช่ json") == []
+
+
+def test_flow_workbook_has_table_and_headers_importer_understands(db, cid, tmp_path):
+    import io
+    from openpyxl import load_workbook
+    from envstore import formsample
+    wb = load_workbook(io.BytesIO(formsample.workbook_template(db)))
+    ws = wb["Responses"]
+    assert "Responses" in ws.tables
+    heads = [c.value for c in ws[1]]
+    assert heads[:6] == ["ResponseId", "Completion time", "รหัสพนักงาน", "ชื่อ-นามสกุล", "ตู้ที่ตรวจ", "รหัสยืนยันจาก QR"]
+    for r in db.execute("SELECT name_th, unit FROM items WHERE active=1"):
+        assert f"{r['name_th']} ({r['unit']})" in heads
+    # แถวเปล่าในตารางต้องไม่ถูกนำเข้า
+    _put(tmp_path, "t.xlsx", formsample.workbook_template(db))
+    out = intake.import_folder(db, str(tmp_path), SECRET)
+    assert out["errors"] == [] and out["new"] == 0

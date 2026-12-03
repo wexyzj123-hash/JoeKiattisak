@@ -103,7 +103,17 @@ def _parse_dt(text: str):
 
 
 def _checks_keys(text: str) -> list[str]:
-    parts = [p.strip() for p in re.split(r"[;,\n]", text or "") if p.strip()]
+    text = text or ""
+    parts = None
+    if text.lstrip().startswith("["):                       # Power Automate ส่งตัวเลือกหลายข้อเป็นอาร์เรย์ JSON: ["ข้อ 1","ข้อ 2"]
+        try:
+            val = json.loads(text)
+            if isinstance(val, list):
+                parts = [str(x).strip() for x in val if str(x).strip()]
+        except ValueError:
+            parts = None
+    if parts is None:
+        parts = [p.strip() for p in re.split(r"[;,\n]", text) if p.strip()]
     out = []
     for key, label in inspections.CHECKS:
         if any(p == key or p == label for p in parts):
@@ -397,6 +407,8 @@ def import_folder(db, folder: str, secret: str, now: float | None = None) -> dic
             seen.pop(name, None)                                # อ่านไม่ได้ชั่วคราว (ถูกล็อก) → ลองใหม่รอบหน้า
             continue
         res, errors = import_file(db, name, data, secret)
+        if errors == ["ไม่พบข้อมูลในไฟล์"]:                      # ไฟล์ปลายทางของ Flow ที่ยังไม่มีคำตอบ — ไม่ใช่ข้อผิดพลาด
+            continue
         if errors:
             out["errors"].append(f"{name}: {'; '.join(errors)}")
             continue
