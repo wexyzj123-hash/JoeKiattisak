@@ -4,7 +4,7 @@
 {% block body %}
 <h1>{{ 'แผ่น QR ลิงก์ Microsoft Forms (เติมตู้+รหัสให้แล้ว)' if forms else 'แผ่น QR ติดตู้' }} {% if not permanent %}— งวด {{ period }}{% endif %}</h1><p class="muted">{% if permanent %}QR ถาวร พิมพ์ครั้งเดียว (เปลี่ยนเมื่อกด «เปลี่ยนรหัสตู้»){% else %}พิมพ์ติดที่ตู้ทุกเดือน (รหัสเปลี่ยนทุกงวด){% endif %} · <a href="/admin/cabinets">กลับ</a></p>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px">
-{% for r in rows %}<div style="border:1px solid #888;border-radius:8px;padding:10px;text-align:center;break-inside:avoid"><div style="max-width:180px;margin:0 auto;background:#fff;padding:6px">{{ r.svg|safe }}</div><strong>{{ r.cab['code'] }}</strong><br>{{ r.cab['name_th'] }}<br><small>{{ r.cab['plant'] }}{% if not permanent %} · {{ period }}{% endif %}</small>{% if r.url %}<br><small style="word-break:break-all;font-size:9px">{{ r.url }}</small>{% endif %}</div>
+{% for r in rows %}<div style="border:1px solid #888;border-radius:8px;padding:10px;text-align:center;break-inside:avoid"><div class="qrbox" style="max-width:180px;margin:0 auto;background:#fff;padding:6px">{{ r.svg|safe }}</div><strong>{{ r.cab['code'] }}</strong><br>{{ r.cab['name_th'] }}<br><small>{{ r.cab['plant'] }}{% if not permanent %} · {{ period }}{% endif %}</small>{% if r.url %}<br><small style="word-break:break-all;font-size:9px">{{ r.url }}</small>{% endif %}</div>
 {% else %}<p class="muted">ยังไม่มีตู้</p>{% endfor %}</div>
-<style>@media print{.theme-toggle{display:none}}</style>
+<style>.qrbox svg{display:block;width:100%;height:auto}@media print{.theme-toggle{display:none}}</style>
 {% endblock %}

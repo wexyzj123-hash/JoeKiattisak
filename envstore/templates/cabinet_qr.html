@@ -3,5 +3,5 @@
 {% block body %}
 <h1>QR ตู้ {{ cab['code'] }} — {{ cab['name_th'] }}</h1>
 <p class="muted">{% if permanent %}QR ถาวร — พิมพ์ครั้งเดียวติดที่ตู้ใช้ได้ต่อเนื่อง (เปลี่ยนเมื่อกด «เปลี่ยนรหัสตู้» เท่านั้น){% else %}รหัสในลิงก์เปลี่ยนทุกงวด (งวดนี้ {{ period }}) พิมพ์ใหม่ติดที่ตู้ทุกเดือน{% endif %} — QR นี้เปิดหน้าตรวจของระบบนี้ (ต้องเข้าสู่ระบบ) ถ้าผู้ตรวจไม่มีบัญชีให้ใช้ «แผ่น QR ลิงก์ Microsoft Forms» ที่หน้ารายการตู้</p>
-<div class="card" style="text-align:center"><div style="max-width:320px;margin:0 auto;background:#fff;padding:12px">{{ svg|safe }}</div><p><code>{{ url }}</code></p></div>
+<div class="card" style="text-align:center"><div class="qrbox" style="max-width:320px;margin:0 auto;background:#fff;padding:12px"><style>.qrbox svg{display:block;width:100%;height:auto}</style>{{ svg|safe }}</div><p><code>{{ url }}</code></p></div>
 {% endblock %}

@@ -222,3 +222,10 @@ def test_posix_tz_for_windows_runtime():
     assert posix_tz("Asia/Kolkata") == "ICT-5:30"
     assert posix_tz("UTC") == "ICT-0"
     assert posix_tz("America/Sao_Paulo") == "ICT+3"
+
+
+def test_qr_sheets_scale_svg_to_card(app, db, cid):
+    c = _login(app, "admin")
+    for url in ("/admin/cabinets/qr-sheet", f"/admin/cabinets/{cid}/qr"):
+        html = c.get(url).get_data(as_text=True)
+        assert 'class="qrbox"' in html and ".qrbox svg{display:block;width:100%;height:auto}" in html
