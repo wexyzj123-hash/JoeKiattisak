@@ -211,3 +211,11 @@ body { font-family: "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Segoe UI", sy
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chk.yes { background: #12351f; color: #9be3b5; border-color: #1f5a37; } }
 .kpis.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 900px) { .kpis.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* แดชบอร์ดตู้: แถวปุ่มดำเนินการ ความคืบหน้า เศษขนมปัง */
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 150px; }
+.row-actions .btn, .row-actions button { padding: 4px 10px; font-size: .82rem; }
+.inline-form { display: inline; margin: 0; }
+.progress-card .gauge-bar { height: 14px; margin: 10px 0 8px; }
+.crumbs { margin: 0 0 4px; color: var(--muted); font-size: .9rem; }
+.legend .st { margin: 0 4px 0 12px; }

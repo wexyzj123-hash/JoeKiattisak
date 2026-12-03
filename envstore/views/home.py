@@ -79,4 +79,4 @@ def index():
     sm = dash.summary(db)
     stock_pct = round((sm["item_count"] - sm["at_min_count"]) * 100 / sm["item_count"]) if sm["item_count"] else 0
     cab_pct = round(k["inspected"] * 100 / k["total"]) if k["total"] else 0
-    return render_template("home.html", s=sm, k=k, activity_svg=activity_svg, activity_rows=activity_rows, activity_total=activity_total, stock_pct=stock_pct, cab_pct=cab_pct, can_rfq=can(g.user, "rfq.manage"), donut_svg=svg, donut_legend=legend, todo=todo)
+    return render_template("home.html", s=sm, k=k, activity_svg=activity_svg, activity_rows=activity_rows, activity_total=activity_total, stock_pct=stock_pct, cab_pct=cab_pct, can_rfq=can(g.user, "rfq.manage"), can_intake=can(g.user, "intake.manage"), donut_svg=svg, donut_legend=legend, todo=todo)

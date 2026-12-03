@@ -39,7 +39,8 @@ def matrix(db, period: str, plant: str = "", today: date | None = None) -> dict:
                 cells[l["item_id"]] = {"counted": l["counted_qty"], "required": l["required_qty"], "state": state}
         overdue = s is None and period == cabinets.period_of(today) and today.day > due
         status = ("เกินกำหนด" if overdue else "ยังไม่ส่ง") if s is None else (f"ขาด {short_n} รายการ" if short_n else "ครบ")
-        rows.append({"cab": c, "inspection": s, "cells": cells, "short_n": short_n, "overdue": overdue, "status": status,
+        req = db.execute("SELECT id, number, status, received_at FROM requisitions WHERE inspection_id=? AND status<>'cancelled'", (s["id"],)).fetchone() if s else None
+        rows.append({"cab": c, "inspection": s, "req": req, "cells": cells, "short_n": short_n, "overdue": overdue, "status": status,
                      "level": "gray" if s is None and not overdue else ("bad" if overdue or short_n else "ok"),
                      "confirmed": bool(s and s["status"] == "confirmed")})
     return {"period": period, "items": [{"id": i, "name": names[i].split(" ")[0]} for i in item_ids], "rows": rows}
@@ -110,3 +111,41 @@ def control_xlsx(db, fy: int) -> bytes:
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def filter_rows(rows: list[dict], unit: str = "", status: str = "", q: str = "") -> list[dict]:
+    """กรองแถวแดชบอร์ดตู้ตามหน่วยงาน/สถานะ/คำค้น (รหัสตู้ ชื่อ โรงงาน)"""
+    q = (q or "").strip().lower()
+    out = []
+    for r in rows:
+        c = r["cab"]
+        if unit and (c["unit"] or "") != unit:
+            continue
+        if q and q not in f"{c['code']} {c['name_th']} {c['plant']}".lower():
+            continue
+        s = r["inspection"]
+        ok = {"": True, "short": bool(r["short_n"]), "overdue": r["overdue"], "notyet": s is None, "await": bool(s) and s["status"] == "submitted",
+              "ok": bool(s) and not r["short_n"]}.get(status, True)
+        if ok:
+            out.append(r)
+    return out
+
+
+def summarize(rows: list[dict]) -> dict:
+    total = len(rows)
+    inspected = sum(1 for r in rows if r["inspection"])
+    return {"total": total, "inspected": inspected, "pct": round(inspected * 100 / total) if total else 0,
+            "short": sum(1 for r in rows if r["short_n"]), "overdue": sum(1 for r in rows if r["overdue"]),
+            "ok": sum(1 for r in rows if r["inspection"] and not r["short_n"]),
+            "await": sum(1 for r in rows if r["inspection"] and r["inspection"]["status"] == "submitted")}
+
+
+def history(db, cabinet_id: int, months: int = 12) -> list[dict]:
+    """ผลตรวจรายงวดของตู้ย้อนหลัง (ล่าสุดก่อน) พร้อมจำนวนรายการที่ขาดและใบเบิก"""
+    out = []
+    for s in db.execute("SELECT s.*, COALESCE(u.name, s.inspector_name) AS who FROM inspections s LEFT JOIN users u ON u.id=s.inspector_id "
+                        "WHERE s.cabinet_id=? AND s.status<>'superseded' ORDER BY s.period DESC, s.id DESC LIMIT ?", (cabinet_id, months)):
+        n_short = db.execute("SELECT COUNT(*) FROM inspection_lines WHERE inspection_id=? AND counted_qty<required_qty", (s["id"],)).fetchone()[0]
+        req = db.execute("SELECT id, number, status FROM requisitions WHERE inspection_id=?", (s["id"],)).fetchone()
+        out.append({"s": s, "n_short": n_short, "req": req})
+    return out

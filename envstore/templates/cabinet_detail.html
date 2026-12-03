@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block title %}ตู้ {{ cab['code'] }} · Environment Store{% endblock %}
+{% block body %}
+<p class="crumbs"><a href="/cabinets">แดชบอร์ดตู้</a> › {{ cab['code'] }}</p>
+<h1>ตู้ {{ cab['code'] }} — {{ cab['name_th'] }} {% if not cab['active'] %}<span class="st">ปิดใช้งาน</span>{% endif %}</h1>
+<p class="muted">{{ cab['plant'] or 'ไม่ระบุโรงงาน' }}{% if cab['unit'] %} · หน่วยงาน {{ cab['unit'] }}{% endif %}</p>
+<div class="actions">
+  {% if can_inspect and cab['active'] %}<a class="btn" href="/inspect/{{ cab['code'] }}?t={{ token }}">กรอกผลตรวจบนระบบ</a>{% endif %}
+  {% if can_qr %}<a class="btn ghost" href="/admin/cabinets/{{ cab['id'] }}/qr">QR ของตู้</a>{% endif %}
+  {% if can_edit %}<a class="btn ghost" href="/admin/cabinets/{{ cab['id'] }}">แก้ไขตู้และรายการมาตรฐาน</a>{% endif %}
+  {% if can_remind and cab['active'] %}<form method="post" action="/cabinets/{{ cab['id'] }}/remind"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="btn ghost">แจ้งเตือนให้ตรวจ</button></form>{% endif %}
+  <a class="btn ghost" href="/cabinets">กลับแดชบอร์ดตู้</a>
+</div>
+<div class="dash-grid dash-main">
+  <section class="card dash-card"><div class="card-head"><h2>รายการมาตรฐานในตู้</h2></div>
+    <div class="table-wrap"><table><tr><th>รายการ</th><th>จำนวนมาตรฐาน</th><th>ประเภท</th></tr>
+    {% for s in std %}<tr><td>{{ s['name_th'] }}</td><td>{{ s['required_qty'] }} {{ s['unit'] }}</td><td>{{ 'ของสิ้นเปลือง (นับอย่างเดียว)' if s['consumable'] else 'ต้องระบุสภาพ' }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">ยังไม่ได้ตั้งรายการมาตรฐาน{% if can_edit %} — <a href="/admin/cabinets/{{ cab['id'] }}">ตั้งที่นี่</a>{% endif %}</td></tr>{% endfor %}</table></div></section>
+  <section class="card dash-card"><div class="card-head"><h2>ใบเบิกของตู้นี้</h2></div>
+    <div class="table-wrap"><table><tr><th>เลขที่</th><th>ต้องเบิก</th><th>สถานะ</th></tr>
+    {% for r in reqs %}<tr><td><a href="/requisitions/{{ r['id'] }}">{{ r['number'] }}</a></td><td>{{ r['what'] }}</td><td><span class="st st-{{ {'open': 'warn', 'issued': 'ok', 'confirmed': 'ok', 'cancelled': ''}[r['status']] }}">{{ 'รับของแล้ว รอเติมที่ตู้' if r['status'] == 'issued' and r['received_at'] else status_th[r['status']] }}</span></td></tr>
+    {% else %}<tr><td colspan="3" class="muted">ยังไม่มีใบเบิก</td></tr>{% endfor %}</table></div></section>
+  <section class="card dash-card dash-wide"><div class="card-head"><h2>ประวัติการตรวจย้อนหลัง</h2></div>
+    <div class="table-wrap"><table><tr><th>งวด</th><th>ส่งเมื่อ</th><th>ผู้ตรวจ</th><th>ที่มา</th><th>ผลที่ขาด</th><th>สถานะ</th><th>ใบเบิก</th><th></th></tr>
+    {% for h in hist %}<tr><td>{{ h.s['period'] }}</td><td>{{ h.s['submitted_at']|th_datetime }}</td><td>{{ h.who or '' }}</td><td>{{ 'Microsoft Forms' if h.s['source'] == 'forms' else 'บนระบบ' }}</td>
+      <td>{% if h.n_short %}<span class="st st-bad">ขาด {{ h.n_short }} รายการ</span>{% else %}<span class="st st-ok">ครบ</span>{% endif %}</td>
+      <td><span class="st st-{{ 'ok' if h.s['status'] == 'confirmed' else 'warn' }}">{{ 'SV ยืนยันแล้ว' if h.s['status'] == 'confirmed' else 'รอ SV ยืนยัน' }}</span></td>
+      <td>{% if h.req %}<a href="/requisitions/{{ h.req['id'] }}">{{ h.req['number'] }}</a>{% else %}<span class="muted">—</span>{% endif %}</td><td><a class="btn ghost" href="/inspections/{{ h.s['id'] }}">ดูผลตรวจ</a></td></tr>
+    {% else %}<tr><td colspan="8" class="muted">ยังไม่มีผลตรวจของตู้นี้</td></tr>{% endfor %}</table></div></section>
+</div>
+{% endblock %}

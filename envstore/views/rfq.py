@@ -22,7 +22,8 @@ def _get_or_404(db, rfq_id):
 @permission_required("store.view")
 def index():
     rows = get_db().execute("SELECT r.*, (SELECT COUNT(*) FROM rfq_lines l WHERE l.rfq_id=r.id) AS n_lines FROM rfqs r ORDER BY r.id DESC LIMIT 200").fetchall()
-    return render_template("rfq_list.html", rows=rows, status_th=rfq.STATUS_TH)
+    from ..perms import can
+    return render_template("rfq_list.html", rows=rows, status_th=rfq.STATUS_TH, can_rfq=can(g.user, "rfq.manage"))
 
 
 @bp.route("/rfq/suggest")

@@ -26,7 +26,7 @@
   <a class="kpi kpi-danger" href="/store"><span class="kpi-ic">{{ icon('alert', 22) }}</span><span class="kpi-n">{{ s.out_count }}</span><span class="kpi-l">หมดสต็อก</span></a>
   <a class="kpi" href="/rfq"><span class="kpi-ic">{{ icon('file', 22) }}</span><span class="kpi-n">{{ s.open_rfq_count }}</span><span class="kpi-l">ใบขอราคาค้าง</span></a>
   <a class="kpi kpi-ok" href="/cabinets"><span class="kpi-ic">{{ icon('shield', 22) }}</span><span class="kpi-n">{{ k.inspected }}<small>/{{ k.total }}</small></span><span class="kpi-l">ตู้ตรวจแล้วงวดนี้</span></a>
-  <a class="kpi {{ 'kpi-warn' if todo.review else '' }}" href="/intake"><span class="kpi-ic">{{ icon('clock', 22) }}</span><span class="kpi-n">{{ todo.review }}</span><span class="kpi-l">Forms รอตัดสิน</span></a>
+  <{{ 'a' if can_intake else 'div' }} class="kpi {{ 'kpi-warn' if todo.review else '' }}"{% if can_intake %} href="/intake"{% endif %}><span class="kpi-ic">{{ icon('clock', 22) }}</span><span class="kpi-n">{{ todo.review }}</span><span class="kpi-l">Forms รอตัดสิน</span></{{ 'a' if can_intake else 'div' }}>
 </div>
 
 <div class="dash-grid dash-main">
@@ -37,7 +37,7 @@
       {{ row(todo.await_sv, 'ผลตรวจที่รอ SV ยืนยัน', '/inspections', 'warn') }}
       {{ row(todo.req_open, 'ใบเบิกที่รอส่วนกลางเตรียมของ', '/requisitions', 'warn') }}
       {{ row(todo.req_refill, 'ใบเบิกที่เตรียมของแล้ว รอรับ/เติมที่ตู้', '/requisitions') }}
-      {{ row(todo.review, 'ผลจาก Forms ที่รอตัดสิน', '/intake', 'warn') }}
+      {% if can_intake %}{{ row(todo.review, 'ผลจาก Forms ที่รอตัดสิน', '/intake', 'warn') }}{% endif %}
       {{ row(todo.overdue, 'ตู้ที่เกินกำหนดยังไม่ส่งผลตรวจ', '/cabinets', 'bad') }}
     </ul>
   </section>
