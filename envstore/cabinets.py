@@ -26,11 +26,30 @@ def qr_token(secret: str, code: str, period: str, epoch: int = 0) -> str:
     return hmac.new(str(secret).encode(), msg.encode(), hashlib.sha256).hexdigest()[:12]
 
 
-def token_ok(secret: str, code: str, token: str, today: date, epoch: int = 0) -> bool:
+PERMANENT = "permanent"                                     # «งวด» พิเศษของ QR ถาวร (ไม่เปลี่ยนทุกเดือน เปลี่ยนเมื่อกด «เปลี่ยนรหัสตู้» เท่านั้น)
+
+
+def qr_permanent(db) -> bool:
+    from . import appsettings
+    return appsettings.get(db, "qr_mode") == PERMANENT
+
+
+def token_ok(secret: str, code: str, token: str, today: date, epoch: int = 0, permanent: bool = False) -> bool:
     token = token or ""
     if not token.isascii():
         return False
-    return any(hmac.compare_digest(token, qr_token(secret, code, p, epoch)) for p in (period_of(today), prev_period(today)))
+    periods = [period_of(today), prev_period(today)] + ([PERMANENT] if permanent else [])      # โหมดถาวร: ยังรับ QR รายเดือนที่พิมพ์ไปแล้ว
+    return any(hmac.compare_digest(token, qr_token(secret, code, p, epoch)) for p in periods)
+
+
+def current_token(db, secret: str, cab, today: date | None = None) -> str:
+    """โทเคนที่ใช้พิมพ์ลง QR ตอนนี้: ถาวร หรือรายเดือน ตามค่าตั้ง qr_mode"""
+    period = PERMANENT if qr_permanent(db) else period_of(today or date.today())
+    return qr_token(secret, cab["code"], period, cab["qr_epoch"])
+
+
+def token_valid(db, secret: str, cab, token: str, today: date) -> bool:
+    return token_ok(secret, cab["code"], token, today, cab["qr_epoch"], permanent=qr_permanent(db))
 
 
 def create(db, code: str, name: str, plant: str, unit: str, copy_from=None):

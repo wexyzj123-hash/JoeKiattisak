@@ -10,6 +10,7 @@
 <label>เริ่มเตือนนับสต็อกกลางเมื่อถึงวันที่ (1-28) <input name="count_due_day" value="{{ s.count_due_day }}" inputmode="numeric" size="3"></label>
 <label>ที่อยู่เว็บสำหรับ QR (เช่น http://192.168.1.10:5300 — เว้นว่าง = ใช้ที่อยู่ที่เปิดเข้ามา) <input name="public_url" value="{{ s.public_url }}" maxlength="200"></label>
 <label>ลิงก์ Microsoft Forms ที่เติมค่าล่วงหน้า (จาก «Get pre-filled URL» ใส่ {CAB} ตรงช่องตู้ และ {TOKEN} ตรงช่องรหัสยืนยัน) <input name="forms_prefill_url" value="{{ s.forms_prefill_url }}" maxlength="800"></label>
+<label>รหัสใน QR ติดตู้ <select name="qr_mode"><option value="permanent"{% if s.qr_mode != "monthly" %} selected{% endif %}>ถาวร — พิมพ์ครั้งเดียว (เปลี่ยนเมื่อกด «เปลี่ยนรหัสตู้»)</option><option value="monthly"{% if s.qr_mode == "monthly" %} selected{% endif %}>เปลี่ยนทุกเดือน (เข้มงวดกว่า — ใครถ่ายรูป QR เก่าไปใช้ไม่ได้)</option></select></label>
 <label>สัดส่วนผลตรวจจาก Forms ที่สุ่มให้ไปตรวจหน้างาน (%) <input name="audit_pct" value="{{ s.audit_pct }}" inputmode="numeric" size="3"></label>
 <button type="submit">บันทึก</button></div></form>
 {% endblock %}

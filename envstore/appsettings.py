@@ -4,7 +4,7 @@ from __future__ import annotations
 DEFAULT_HOWTO = ("วิธีเบิกของ: 1) รอแจ้งเตือน/อีเมลว่าส่วนกลางเตรียมของแล้ว 2) มารับของตามวัน-เวลาที่นัดที่สโตร์กลางแผนกสิ่งแวดล้อม "
                  "3) สแกน QR บนบิลจ่ายของและกด «ยืนยันรับของ» 4) นำของไปเติมที่ตู้ แล้วสแกน QR ที่ตู้และกด «ยืนยันเติมของแล้ว»")
 DEFAULTS = {"inspection_due_day": "5", "count_due_day": "25", "issue_due_day": "10", "issue_notice_days": "2", "public_url": "", "audit_pct": "10",
-            "forms_prefill_url": "", "withdraw_howto": DEFAULT_HOWTO}
+            "forms_prefill_url": "", "qr_mode": "permanent", "withdraw_howto": DEFAULT_HOWTO}
 
 
 def get(db, key: str) -> str:
@@ -64,6 +64,12 @@ def validate_and_save(db, form) -> list[str]:
                     and len(fu) <= 800 and not any(c in fu for c in " \t\r\n\"'<>")):
                 errors.append("ลิงก์ Forms ต้องเป็น https ของ forms.office.com / forms.microsoft.com และมี {CAB} กับ {TOKEN} ในตำแหน่งค่าที่เติมล่วงหน้า")
         clean["forms_prefill_url"] = fu
+    if "qr_mode" in form:
+        m = (form.get("qr_mode") or "").strip()
+        if m not in ("permanent", "monthly"):
+            errors.append("รูปแบบรหัส QR ต้องเป็น ถาวร หรือ รายเดือน")
+        else:
+            clean["qr_mode"] = m
     url = (form.get("public_url") or "").strip()
     if url and (not url.lower().startswith(("http://", "https://")) or len(url) > 200 or any(c in url for c in " \t\r\n\"'<>")):
         errors.append("ที่อยู่เว็บสำหรับ QR ต้องขึ้นต้นด้วย http:// หรือ https:// และห้ามมีช่องว่าง")

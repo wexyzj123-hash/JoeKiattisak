@@ -80,11 +80,11 @@ def qr_sheet():
     base = configured or ((request.host_url or "/").rstrip("/") + (current_app.config.get("URL_PREFIX") or ""))
     out = []
     for cab in db.execute("SELECT * FROM cabinets WHERE active=1 ORDER BY code"):
-        url = f"{base}/inspect/{cab['code']}?t={cabinets.qr_token(current_app.config['SECRET_KEY'], cab['code'], period, cab['qr_epoch'])}"
+        url = f"{base}/inspect/{cab['code']}?t={cabinets.current_token(db, current_app.config['SECRET_KEY'], cab)}"
         buf = io.BytesIO()
         qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
         out.append({"cab": cab, "svg": buf.getvalue().decode("utf-8").split("?>", 1)[-1]})
-    return render_template("cabinet_qr_sheet.html", rows=out, period=period)
+    return render_template("cabinet_qr_sheet.html", rows=out, period=period, permanent=cabinets.qr_permanent(db))
 
 
 @bp.route("/admin/cabinets/<int:cid>/rotate", methods=["POST"])
@@ -111,12 +111,12 @@ def forms_qr_sheet():
     period = cabinets.period_of(date.today())
     out = []
     for cab in db.execute("SELECT * FROM cabinets WHERE active=1 ORDER BY code"):
-        token = cabinets.qr_token(current_app.config["SECRET_KEY"], cab["code"], period, cab["qr_epoch"])
+        token = cabinets.current_token(db, current_app.config["SECRET_KEY"], cab)
         url = tpl.replace("{CAB}", quote(cab["code"], safe="")).replace("{TOKEN}", quote(token, safe=""))
         buf = io.BytesIO()
         qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
         out.append({"cab": cab, "svg": buf.getvalue().decode("utf-8").split("?>", 1)[-1], "url": url})
-    return render_template("cabinet_qr_sheet.html", rows=out, period=period, forms=True)
+    return render_template("cabinet_qr_sheet.html", rows=out, period=period, forms=True, permanent=cabinets.qr_permanent(db))
 
 
 @bp.route("/admin/cabinets/<int:cid>/qr")
@@ -129,7 +129,7 @@ def qr(cid):
     if cab is None:
         abort(404)
     period = cabinets.period_of(date.today())
-    token = cabinets.qr_token(current_app.config["SECRET_KEY"], cab["code"], period, cab["qr_epoch"])
+    token = cabinets.current_token(db, current_app.config["SECRET_KEY"], cab)
     from .. import appsettings
     import os
     configured = appsettings.get(db, "public_url") or os.environ.get("ENVSTORE_URL", "").rstrip("/")
@@ -137,4 +137,4 @@ def qr(cid):
     url = f"{base}/inspect/{cab['code']}?t={token}"
     buf = io.BytesIO()
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
-    return render_template("cabinet_qr.html", cab=cab, period=period, url=url, svg=buf.getvalue().decode("utf-8").split("?>", 1)[-1])
+    return render_template("cabinet_qr.html", cab=cab, period=period, permanent=cabinets.qr_permanent(db), url=url, svg=buf.getvalue().decode("utf-8").split("?>", 1)[-1])

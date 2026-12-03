@@ -5,7 +5,7 @@ import pytest
 
 from envstore import intake
 from envstore.db import connect
-from tests.envstore.helpers import make_cabinet
+from tests.envstore.helpers import make_cabinet, login as _login
 from tests.envstore.test_intake import SECRET, _xlsx, raw
 from envstore import inspectors
 
@@ -135,3 +135,36 @@ def test_forms_question_list_matches_headers_the_importer_understands(db, cid, t
         assert f"{r['name_th']} ({r['unit']})" in txt
         assert (f"สภาพ{r['name_th']}" in txt) == (not r["consumable"])
     assert "รหัสพนักงาน" in txt and "รหัสยืนยันจาก QR" in txt and "องค์ประกอบมาตรฐาน" in txt
+
+
+def test_qr_permanent_mode_default_survives_month_change_and_rotation(db, cid):
+    from datetime import date
+    from envstore import cabinets
+    cab = db.execute("SELECT * FROM cabinets WHERE id=?", (cid,)).fetchone()
+    t = cabinets.current_token(db, SECRET, cab)
+    assert cabinets.token_valid(db, SECRET, cab, t, date(2030, 6, 1))                   # ผ่านไปหลายปีก็ยังใช้ได้
+    assert not cabinets.token_valid(db, SECRET, cab, "x" * 12, date.today())
+    old_monthly = cabinets.qr_token(SECRET, cab["code"], cabinets.period_of(date.today()), cab["qr_epoch"])
+    assert cabinets.token_valid(db, SECRET, cab, old_monthly, date.today())             # QR รายเดือนที่พิมพ์ไปแล้วยังใช้ได้
+    db.execute("UPDATE cabinets SET qr_epoch=qr_epoch+1 WHERE id=?", (cid,))
+    cab2 = db.execute("SELECT * FROM cabinets WHERE id=?", (cid,)).fetchone()
+    assert not cabinets.token_valid(db, SECRET, cab2, t, date.today())                  # เปลี่ยนรหัสตู้ → ถาวรเดิมใช้ไม่ได้
+
+
+def test_qr_monthly_mode_rejects_permanent_token(db, cid):
+    from datetime import date
+    from envstore import appsettings, cabinets
+    cab = db.execute("SELECT * FROM cabinets WHERE id=?", (cid,)).fetchone()
+    perm = cabinets.current_token(db, SECRET, cab)
+    appsettings.put(db, "qr_mode", "monthly")
+    assert not cabinets.token_valid(db, SECRET, cab, perm, date.today())
+    assert cabinets.token_valid(db, SECRET, cab, cabinets.current_token(db, SECRET, cab), date.today())
+
+
+def test_settings_page_saves_qr_mode(app, db):
+    from tests.envstore.conftest import csrf
+    c = _login(app, "admin")
+    r = c.post("/admin/settings", data={"_csrf": csrf(c), "inspection_due_day": "5", "count_due_day": "25", "qr_mode": "monthly"})
+    assert r.status_code in (200, 302)
+    from envstore import appsettings
+    assert appsettings.get(connect(app.config["DATABASE"]), "qr_mode") == "monthly"

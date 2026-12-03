@@ -149,7 +149,7 @@ def evaluate(db, n: dict, now: datetime, secret: str, external_id: str = ""):
     elif ins["unit"] and ins["unit"].strip() != (cab["unit"] or "").strip():
         soft.append("ผู้ตรวจไม่ได้อยู่ในหน่วยงานของตู้นี้")
     ctx["inspector"] = ins
-    if not cabinets.token_ok(secret, cab["code"], n["qr_token"], sub.date(), cab["qr_epoch"]):
+    if not cabinets.token_valid(db, secret, cab, n["qr_token"], sub.date()):
         soft.append("รหัสยืนยัน QR/รหัสตู้ไม่ถูกต้องหรือหมดอายุ")
     if cabinets.period_of(sub.date()) not in (cabinets.period_of(now.date()), cabinets.prev_period(now.date())):
         soft.append("เวลาส่งอยู่นอกงวดตรวจปัจจุบัน")
