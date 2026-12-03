@@ -30,16 +30,16 @@ if __name__ == "__main__":
                         if tick % 60 == 0:                    # งานเตือนรายชั่วโมง
                             reminders.run(con)
                         delivery.deliver_pending(con)          # ส่งคิวอีเมล/Teams ทุกนาที
+                        folder = os.environ.get("ENV_INTAKE_DIR", "").strip()          # โฟลเดอร์ที่ OneDrive ซิงก์ไฟล์คำตอบ Forms (ไม่ผ่าน Graph) — เช็กทุกนาที (แค่ดูขนาด/เวลาไฟล์)
+                        if folder:
+                            from envstore import intake
+                            intake.import_folder(con, folder, app.config["SECRET_KEY"])
                         if tick % 5 == 0:                      # ดึงจาก Microsoft 365 ทุก ~5 นาที (ถ้าตั้งค่าไว้)
                             try:
                                 from envstore import intake
                                 intake.pull_if_configured(con, app.config["SECRET_KEY"])
                             except ImportError:
                                 pass
-                            folder = os.environ.get("ENV_INTAKE_DIR", "").strip()      # โฟลเดอร์ที่ OneDrive ซิงก์ไฟล์คำตอบ Forms (ไม่ผ่าน Graph)
-                            if folder:
-                                from envstore import intake
-                                intake.import_folder(con, folder, app.config["SECRET_KEY"])
                     finally:
                         con.close()
                 except Exception as exc:  # noqa: BLE001 — งานเบื้องหลังพังต้องไม่ล้มเว็บ
