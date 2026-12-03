@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}หน้าแรก · Environment Store{% endblock %}
 {% block body %}
+{% macro ring(pct, label, sub, color) %}<div class="ring-card"><svg viewBox="0 0 80 80" width="84" height="84" role="img" aria-label="{{ label }} {{ pct }}%"><circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="8"/><circle cx="40" cy="40" r="32" fill="none" stroke="{{ color }}" stroke-width="8" stroke-linecap="round" stroke-dasharray="{{ (201.06 * pct / 100)|round(1) }} 201.06" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">{{ pct }}%</text></svg><div><strong>{{ label }}</strong><small>{{ sub }}</small></div></div>{% endmacro %}
 <section class="hero hero-slim">
   <div class="hero-text">
     <p class="hero-kicker">สวัสดี {{ g.user['name'] }}</p>
@@ -12,6 +13,10 @@
       <a class="chip-link" href="/requisitions">{{ icon('file', 16) }} ใบเบิก</a>
       {% if can_rfq %}<a class="chip-link" href="/rfq/suggest">{{ icon('plus', 16) }} สร้างรายการขอราคา</a>{% endif %}
     </div>
+  </div>
+  <div class="hero-rings">
+    {{ ring(stock_pct, 'สต็อกอยู่ในระดับปกติ', (s.item_count - s.at_min_count) ~ ' จาก ' ~ s.item_count ~ ' รายการ', '#7ef0c4') }}
+    {{ ring(cab_pct, 'ตู้ที่ตรวจแล้วงวดนี้', k.inspected ~ ' จาก ' ~ k.total ~ ' ตู้', '#ffd36a') }}
   </div>
 </section>
 
@@ -61,6 +66,12 @@
     <p class="legend"><span class="dot" style="background:#b3261e"></span> ต่ำกว่า Min <span class="dot" style="background:#1a8f4d"></span> ปกติ <span class="muted">เส้นตั้ง = ระดับ Min</span></p>
     {% if can_rfq %}<p><a class="btn" href="/rfq/suggest">สร้างรายการขอราคา</a></p>{% endif %}
     {% else %}<div class="empty-state"><p>ทุกรายการอยู่ในระดับปกติ</p></div>{% endif %}
+  </section>
+
+  <section class="card dash-card dash-wide" aria-labelledby="h-act">
+    <div class="card-head"><h2 id="h-act">การเคลื่อนไหวสต็อก 30 วันล่าสุด</h2><span class="legend"><span class="dot" style="background:#1fa57a"></span> รับเข้า {{ activity_total[0] }} รายการ <span class="dot" style="background:#f0a020"></span> จ่ายออก {{ activity_total[1] }} รายการ</span></div>
+    {{ activity_svg }}
+    <table class="sr-only"><caption>จำนวนรายการรับเข้าและจ่ายออกรายวัน</caption><tr><th>วันที่</th><th>รับเข้า</th><th>จ่ายออก</th></tr>{% for d, a, b in activity_rows %}<tr><td>{{ d }}</td><td>{{ a }}</td><td>{{ b }}</td></tr>{% endfor %}</table>
   </section>
 
   <section class="card dash-card dash-wide" aria-labelledby="h-mov">

@@ -112,3 +112,59 @@
 .content .card-head .btn { box-shadow: none; }
 .empty-state p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .kpi { transition: none; } }
+
+/* ===== รอบที่ 2: ยกระดับงานออกแบบ ===== */
+body { font-family: "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.content .card, .kpi { --radius: 16px; }
+.content .card { box-shadow: 0 1px 2px rgba(10, 30, 70, .04), 0 8px 24px -12px rgba(10, 30, 70, .12); }
+:root[data-theme="dark"] .content .card { box-shadow: 0 8px 24px -14px rgba(0, 0, 0, .6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .content .card { box-shadow: 0 8px 24px -14px rgba(0, 0, 0, .6); } }
+
+/* ฮีโร่: พื้นไล่เฉดลึก ตารางเส้นบาง และวงแหวนสรุป */
+.hero-slim { position: relative; grid-template-columns: minmax(0, 1fr) auto; padding: 28px 30px; border-radius: 20px; isolation: isolate;
+  background:
+    radial-gradient(520px 260px at 92% -20%, rgba(126, 240, 196, .28), transparent 70%),
+    radial-gradient(420px 240px at 10% 120%, rgba(255, 211, 106, .18), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 34px 34px,
+    linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 34px 34px,
+    linear-gradient(120deg, var(--shell-1), var(--shell-2)); }
+.hero-slim h1 { font-size: 1.95rem; font-weight: 800; letter-spacing: -.01em; }
+.hero-rings { display: grid; gap: 12px; }
+.ring-card { display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 16px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(6px); min-width: 280px; }
+.ring-card strong { display: block; font-size: 1rem; }
+.ring-card small { opacity: .9; }
+@media (max-width: 900px) { .hero-slim { grid-template-columns: minmax(0, 1fr); } .hero-rings { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } .ring-card { min-width: 0; } }
+.chip-link { box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .12s; }
+.chip-link:hover { transform: translateY(-1px); }
+
+/* KPI: ไอคอนเป็นเหรียญ ตัวเลขใหญ่ ยกตัวเมื่อชี้ */
+.kpis .kpi { border-radius: 16px; padding: 16px; }
+.kpis .kpi:hover { transform: translateY(-2px); }
+.kpis .kpi-ic { border-radius: 14px; background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 16%, var(--panel)), color-mix(in srgb, var(--primary) 6%, var(--panel))); }
+.kpi-n { font-size: 2.1rem; letter-spacing: -.02em; }
+
+/* ป้ายสถานะมีจุดนำ */
+.st { display: inline-flex; align-items: center; gap: 6px; }
+.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
+
+/* กราฟกิจกรรม */
+.activity { width: 100%; height: auto; color: var(--text); display: block; }
+.card-head .legend { margin: 0; }
+
+/* เมนูข้าง: ชี้แล้วเลื่อนเล็กน้อย รายการที่เลือกมีเงา */
+.nav-item { transition: background .12s, transform .12s; }
+.nav-item:hover { transform: translateX(2px); }
+.nav-item.active { box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .45); }
+.topbar { backdrop-filter: blur(8px); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+
+/* ตาราง: แถวสลับสีอ่อน หัวตารางติดบนเมื่อเลื่อน */
+.content table tr:nth-child(even) td { background: color-mix(in srgb, var(--panel-2) 35%, transparent); }
+.content .table-wrap { max-height: 78vh; overflow: auto; }
+.content .table-wrap table th { position: sticky; top: 0; z-index: 1; }
+.heatmap th { position: static; }
+
+@media (prefers-reduced-motion: reduce) { .nav-item, .chip-link, .kpis .kpi { transition: none; transform: none !important; } }
+
+/* ตารางสำหรับโปรแกรมอ่านจอต้องซ่อนจริง (กฎตารางด้านบนห้ามขยายมัน) */
+.content table.sr-only { width: 1px; height: 1px; }
+.content table.sr-only th, .content table.sr-only td { position: static; padding: 0; border: 0; background: transparent; }

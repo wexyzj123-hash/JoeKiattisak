@@ -34,6 +34,37 @@ def _donut(k: dict):
     return Markup(svg), legend
 
 
+def _activity(db, days: int = 30):
+    """กราฟแท่งขึ้น/ลงของจำนวนรายการรับเข้า (ขึ้น) และจ่ายออก (ลง) ต่อวัน ย้อนหลัง {days} วัน → (svg, ตารางข้อมูลสำหรับโปรแกรมอ่านจอ, ผลรวม)"""
+    from datetime import date, timedelta
+    from markupsafe import Markup
+    today = date.today()
+    start = today - timedelta(days=days - 1)
+    got = {r[0]: (r[1], r[2]) for r in db.execute(
+        "SELECT date(created_at), SUM(qty>0), SUM(qty<0) FROM movements WHERE date(created_at)>=? GROUP BY 1", (start.isoformat(),))}
+    series = [((start + timedelta(days=i)), *(got.get((start + timedelta(days=i)).isoformat(), (0, 0)))) for i in range(days)]
+    series = [(d, int(a or 0), int(b or 0)) for d, a, b in series]
+    mx = max([max(a, b) for _, a, b in series] + [1])
+    W, H, mid, bw = 720, 200, 100, 720 / days
+    bars = ""
+    for i, (d, a, b) in enumerate(series):
+        x = i * bw + bw * .18
+        w = bw * .64
+        if a:
+            h = 86 * a / mx
+            bars += f'<rect x="{x:.1f}" y="{mid - h - 2:.1f}" width="{w:.1f}" height="{h:.1f}" rx="3" fill="#1fa57a"><title>{d:%d/%m} รับเข้า {a}</title></rect>'
+        if b:
+            h = 86 * b / mx
+            bars += f'<rect x="{x:.1f}" y="{mid + 2}" width="{w:.1f}" height="{h:.1f}" rx="3" fill="#f0a020"><title>{d:%d/%m} จ่ายออก {b}</title></rect>'
+        if not a and not b:
+            bars += f'<rect x="{x:.1f}" y="{mid - 1}" width="{w:.1f}" height="2" rx="1" fill="var(--line)"/>'
+    ticks = "".join(f'<text x="{i * bw + (2 if i == 0 else bw / 2):.1f}" y="{H - 4}" text-anchor="{"start" if i == 0 else "middle"}" font-size="10" fill="currentColor" opacity=".6">{series[i][0]:%d/%m}</text>' for i in range(0, days, 7))
+    svg = (f'<svg class="activity" viewBox="0 0 {W} {H}" role="img" aria-label="จำนวนรายการรับเข้าและจ่ายออกรายวัน {days} วันล่าสุด">'
+           f'<line x1="0" y1="{mid}" x2="{W}" y2="{mid}" stroke="var(--line)" stroke-width="1"/>{bars}{ticks}</svg>')
+    rows = [(d.strftime("%d/%m/%Y"), a, b) for d, a, b in series if a or b]
+    return Markup(svg), rows, (sum(a for _, a, _ in series), sum(b for _, _, b in series))
+
+
 @bp.route("/")
 @login_required
 def index():
@@ -44,4 +75,8 @@ def index():
             "req_open": k["open_req"], "await_sv": k["await_confirm"],
             "req_refill": db.execute("SELECT COUNT(*) FROM requisitions WHERE status='issued'").fetchone()[0],
             "overdue": k["overdue"]}
-    return render_template("home.html", s=dash.summary(db), k=k, can_rfq=can(g.user, "rfq.manage"), donut_svg=svg, donut_legend=legend, todo=todo)
+    activity_svg, activity_rows, activity_total = _activity(db)
+    sm = dash.summary(db)
+    stock_pct = round((sm["item_count"] - sm["at_min_count"]) * 100 / sm["item_count"]) if sm["item_count"] else 0
+    cab_pct = round(k["inspected"] * 100 / k["total"]) if k["total"] else 0
+    return render_template("home.html", s=sm, k=k, activity_svg=activity_svg, activity_rows=activity_rows, activity_total=activity_total, stock_pct=stock_pct, cab_pct=cab_pct, can_rfq=can(g.user, "rfq.manage"), donut_svg=svg, donut_legend=legend, todo=todo)
