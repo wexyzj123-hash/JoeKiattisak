@@ -52,7 +52,16 @@ def token_valid(db, secret: str, cab, token: str, today: date) -> bool:
     return token_ok(secret, cab["code"], token, today, cab["qr_epoch"], permanent=qr_permanent(db))
 
 
-def create(db, code: str, name: str, plant: str, unit: str, copy_from=None):
+KINDS = {"cabinet": "ตู้ฉุกเฉิน", "sandbin": "ถังทราย"}
+DEFAULT_SAND_QTY = 20
+
+
+def sand_item(db):
+    """รายการกระสอบทรายในรายการอุปกรณ์ (ใช้เป็นรายการเดียวของถังทราย)"""
+    return db.execute("SELECT * FROM items WHERE active=1 AND name_th LIKE 'กระสอบทราย%' ORDER BY id LIMIT 1").fetchone()
+
+
+def create(db, code: str, name: str, plant: str, unit: str, copy_from=None, kind: str = "cabinet", sand_qty=None):
     code, name = (code or "").strip(), (name or "").strip()
     errors = []
     if not CODE_RE.match(code):
@@ -63,12 +72,26 @@ def create(db, code: str, name: str, plant: str, unit: str, copy_from=None):
         errors.append("กรุณากรอกชื่อตู้ (ไม่เกิน 120 ตัวอักษร)")
     if not (unit or "").strip():
         errors.append("กรุณาระบุหน่วยงานของตู้ (ใช้กำหนดหัวหน้า SV ผู้ยืนยัน)")
+    if kind not in KINDS:
+        errors.append("ประเภทต้องเป็น ตู้ฉุกเฉิน หรือ ถังทราย")
+    qty = DEFAULT_SAND_QTY
+    if kind == "sandbin":
+        if sand_item(db) is None:
+            errors.append("ไม่พบรายการ «กระสอบทราย» ในรายการอุปกรณ์ — เพิ่มที่เมนู รายการอุปกรณ์ ก่อน")
+        if (str(sand_qty or "").strip()):
+            qty = ascii_int(str(sand_qty))
+            if qty is None or not 1 <= qty <= MAX_QTY:
+                errors.append("จำนวนกระสอบทรายมาตรฐานต้องเป็นจำนวนเต็ม 1 ขึ้นไป")
     if errors:
         return 0, errors
     import sqlite3
     from .ledger import txn
     try:
         with txn(db):
+            if kind == "sandbin":
+                cid = db.execute("INSERT INTO cabinets(code, name_th, plant, unit, kind) VALUES(?,?,?,?, 'sandbin')", (code, name, (plant or "").strip()[:60], (unit or "").strip()[:100])).lastrowid
+                db.execute("INSERT INTO cabinet_items(cabinet_id, item_id, required_qty) VALUES(?,?,?)", (cid, sand_item(db)["id"], qty))
+                return cid, []
             return _create_inner(db, code, name, plant, unit, copy_from), []
     except sqlite3.IntegrityError:
         return 0, ["รหัสตู้นี้ถูกใช้แล้ว"]

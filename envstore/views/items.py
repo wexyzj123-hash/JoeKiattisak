@@ -5,7 +5,7 @@ import sqlite3
 
 from flask import Blueprint, abort, flash, redirect, render_template, request
 
-from .. import items
+from .. import deletion, items
 from ..db import get_db
 from ..security import permission_required
 
@@ -51,4 +51,14 @@ def update(item_id):
             flash("บันทึกแล้ว")
         except sqlite3.IntegrityError:
             flash("รหัสรายการนี้ถูกใช้แล้ว")
+    return redirect("/admin/items")
+
+
+@bp.route("/admin/items/<int:item_id>/delete", methods=["POST"])
+@permission_required("items.manage")
+def delete(item_id):
+    action, msg = deletion.delete_item(get_db(), item_id)
+    if action == "missing":
+        abort(404)
+    flash(msg)
     return redirect("/admin/items")

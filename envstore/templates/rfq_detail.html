@@ -24,6 +24,7 @@
   <input name="add_qty" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวน"><button type="submit">เพิ่ม</button></form></div>
 <form method="post" action="/rfq/{{ r['id'] }}/send"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label>ส่งถึง Maker/ผู้ขาย <input name="supplier" maxlength="200"></label><button type="submit">ทำเครื่องหมาย «ส่งขอราคาแล้ว»</button></form>
 {% endif %}
+{% if editable %}<form method="post" action="/rfq/{{ r['id'] }}/delete" onsubmit="return confirm('ลบใบขอราคาฉบับร่างนี้ถาวร?')"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="btn-danger">ลบฉบับร่าง</button></form>{% endif %}
 <p>
   <a href="/rfq/{{ r['id'] }}/export.xlsx">ส่งออก Excel</a> · <a href="/rfq/{{ r['id'] }}/print" target="_blank" rel="noopener">พิมพ์/บันทึก PDF</a>
 </p>

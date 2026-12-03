@@ -9,10 +9,11 @@
   <label>โรงงาน <select name="plant"><option value="">ทุกโรงงาน</option>{% for p in plants %}<option value="{{ p }}"{{ ' selected' if p == plant }}>{{ p }}</option>{% endfor %}</select></label>
   <label>หน่วยงาน <select name="unit"><option value="">ทุกหน่วยงาน</option>{% for u in units %}<option value="{{ u }}"{{ ' selected' if u == unit }}>{{ u }}</option>{% endfor %}</select></label>
   <label>สถานะ <select name="status">{% for v, t in status_filters %}<option value="{{ v }}"{{ ' selected' if v == status }}>{{ t }}</option>{% endfor %}</select></label>
+  <label>ประเภท <select name="kind"><option value="">ตู้และถังทราย</option><option value="cabinet"{{ ' selected' if kind == 'cabinet' }}>ตู้ฉุกเฉิน</option><option value="sandbin"{{ ' selected' if kind == 'sandbin' }}>ถังทราย</option></select></label>
   <label>ค้นหา <input type="search" name="q" value="{{ q }}" placeholder="รหัสตู้ ชื่อ หรือโรงงาน" maxlength="60"></label>
   <button type="submit">แสดง</button>
   {% if filtered or request.args.get('period') %}<a class="btn ghost" href="/cabinets">ล้างตัวกรอง</a>{% endif %}
-  <a class="btn ghost" href="/cabinets/export.xlsx?period={{ m.period }}&plant={{ plant|urlencode }}&unit={{ unit|urlencode }}&status={{ status|urlencode }}&q={{ q|urlencode }}">ส่งออก Excel</a>
+  <a class="btn ghost" href="/cabinets/export.xlsx?period={{ m.period }}&plant={{ plant|urlencode }}&unit={{ unit|urlencode }}&status={{ status|urlencode }}&q={{ q|urlencode }}&kind={{ kind|urlencode }}">ส่งออก Excel</a>
 </form>
 
 <div class="kpis k4">
@@ -30,7 +31,7 @@
 <div class="card table-wrap">
   <div class="card-head"><h2>สถานะรายตู้</h2><span class="muted">แสดง {{ rows|length }} จาก {{ m.rows|length }} ตู้</span></div>
   <table class="cab-table"><tr><th>ตู้</th>{% for i in m['items'] %}<th>{{ i.name }}</th>{% endfor %}<th>ตรวจล่าสุด / โดย</th><th>สถานะ</th><th>ดำเนินการ</th></tr>
-  {% for r in rows %}<tr><td><a href="/cabinets/{{ r.cab['id'] }}"><strong>{{ r.cab['code'] }}</strong></a><br><small class="muted">{{ r.cab['name_th'] }}</small><br><small class="muted">{{ r.cab['plant'] }}{% if r.cab['unit'] %} · {{ r.cab['unit'] }}{% endif %}</small></td>
+  {% for r in rows %}<tr><td><a href="/cabinets/{{ r.cab['id'] }}"><strong>{{ r.cab['code'] }}</strong></a>{% if r.cab['kind'] == 'sandbin' %} <span class="st st-warn">ถังทราย</span>{% endif %}<br><small class="muted">{{ r.cab['name_th'] }}</small><br><small class="muted">{{ r.cab['plant'] }}{% if r.cab['unit'] %} · {{ r.cab['unit'] }}{% endif %}</small></td>
   {% for i in m['items'] %}{% set c = r.cells.get(i.id) %}<td>{% if c %}{{ c.counted }}/{{ c.required }}<br><span class="st st-{{ {'ok': 'ok', 'short': 'bad', 'damaged': 'warn'}[c.state] }}">{{ {'ok': 'ครบ', 'short': 'ขาด', 'damaged': 'ชำรุด'}[c.state] }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
   <td>{% if r.inspection %}{{ r.inspection['submitted_at']|th_date }}<br><small class="muted">{{ r.inspection['inspector_name'] or '' }}{% if r.inspection['source'] == 'forms' %} · Forms{% endif %}</small>{% else %}<span class="muted">—</span>{% endif %}</td>
   <td><span class="st st-{{ r.level }}">{{ r.status }}</span>{% if r.confirmed %}<br><small>SV ยืนยันแล้ว</small>{% elif r.inspection %}<br><small>รอ SV ยืนยัน</small>{% endif %}</td>

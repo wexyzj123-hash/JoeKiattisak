@@ -15,7 +15,7 @@
     <td><input type="checkbox" name="consumable" value="1" aria-label="ของสิ้นเปลือง"{{ ' checked' if r['consumable'] }}></td>
     <td><input type="checkbox" name="active" value="1" aria-label="ใช้งาน"{{ ' checked' if r['active'] }}></td>
     <td><input name="sort" value="{{ r['sort'] }}" size="3" inputmode="numeric" aria-label="ลำดับ"></td>
-    <td><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">บันทึก</button></td></form></tr>{% endfor %}
+    <td><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">บันทึก</button> <button type="submit" class="link-danger" formaction="/admin/items/{{ r['id'] }}/delete" formnovalidate onclick="return confirm('ลบรายการนี้ ? ถ้ามีประวัติจะปิดใช้งานแทนการลบ')">ลบ</button></td></form></tr>{% endfor %}
 </table></div>
 <div class="card"><h2>เพิ่มรายการ</h2>
 <form method="post" action="/admin/items">

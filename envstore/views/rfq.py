@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request
 
-from .. import items, ledger, reorder, rfq, rfq_export
+from .. import deletion, items, ledger, reorder, rfq, rfq_export
 from ..ledger import ascii_int
 from ..db import get_db
 from ..security import permission_required
@@ -128,3 +128,13 @@ def export(rfq_id):
 def print_view(rfq_id):
     db = get_db()
     return render_template("rfq_print.html", r=_get_or_404(db, rfq_id), lines=rfq.lines(db, rfq_id))
+
+
+@bp.route("/rfq/<int:rfq_id>/delete", methods=["POST"])
+@permission_required("rfq.manage")
+def delete(rfq_id):
+    action, msg = deletion.delete_rfq(get_db(), rfq_id)
+    if action == "missing":
+        abort(404)
+    flash(msg)
+    return redirect("/rfq" if action == "deleted" else f"/rfq/{rfq_id}")

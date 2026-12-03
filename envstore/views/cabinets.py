@@ -6,7 +6,7 @@ from datetime import date
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request
 
-from .. import appsettings, cabinets, items
+from .. import appsettings, cabinets, deletion, items
 from ..db import get_db
 from ..ledger import ascii_int
 from ..security import permission_required
@@ -19,18 +19,20 @@ bp = Blueprint("cabinets_admin", __name__)
 def index():
     db = get_db()
     rows = db.execute("SELECT c.*, (SELECT COUNT(*) FROM cabinet_items ci WHERE ci.cabinet_id=c.id) AS n_items FROM cabinets c ORDER BY c.code").fetchall()
-    return render_template("cabinets_admin.html", rows=rows)
+    return render_template("cabinets_admin.html", rows=rows, kinds=cabinets.KINDS, sand=cabinets.sand_item(db), sand_default=cabinets.DEFAULT_SAND_QTY)
 
 
 @bp.route("/admin/cabinets", methods=["POST"])
 @permission_required("cabinets.manage")
 def create():
     db, f = get_db(), request.form
-    cid, errors = cabinets.create(db, f.get("code"), f.get("name_th"), f.get("plant"), f.get("unit"), copy_from=ascii_int(f.get("copy_from", "")) or None)
+    kind = f.get("kind", "cabinet")
+    cid, errors = cabinets.create(db, f.get("code"), f.get("name_th"), f.get("plant"), f.get("unit"), copy_from=ascii_int(f.get("copy_from", "")) or None,
+                                  kind=kind, sand_qty=f.get("sand_qty") if kind == "sandbin" else None)
     for e in errors:
         flash(e)
     if cid:
-        flash("เพิ่มตู้แล้ว — ตรวจรายการมาตรฐานของตู้ด้านล่าง")
+        flash(("เพิ่มถังทรายแล้ว — ตรวจจำนวนกระสอบทรายมาตรฐานด้านล่าง" if kind == "sandbin" else "เพิ่มตู้แล้ว — ตรวจรายการมาตรฐานของตู้ด้านล่าง"))
         return redirect(f"/admin/cabinets/{cid}")
     return redirect("/admin/cabinets")
 
@@ -45,7 +47,8 @@ def edit(cid):
     if request.method == "POST":
         f = request.form
         name, unit = (f.get("name_th") or "").strip(), (f.get("unit") or "").strip()[:100]
-        raw = {i["id"]: f.get(f"req_{i['id']}", "") for i in items.list_items(db)}
+        sand = cabinets.sand_item(db)
+        raw = {i["id"]: f.get(f"req_{i['id']}", "") for i in items.list_items(db) if cab["kind"] != "sandbin" or (sand and i["id"] == sand["id"])}
         errors = []
         if not name or len(name) > 120:
             errors.append("กรุณากรอกชื่อตู้ (ไม่เกิน 120 ตัวอักษร)")
@@ -64,7 +67,19 @@ def edit(cid):
             flash("บันทึกแล้ว")
         return redirect(f"/admin/cabinets/{cid}")
     cur = {r["item_id"]: r["required_qty"] for r in db.execute("SELECT item_id, required_qty FROM cabinet_items WHERE cabinet_id=?", (cid,))}
-    return render_template("cabinet_edit.html", cab=cab, items=items.list_items(db), cur=cur)
+    sand = cabinets.sand_item(db)
+    shown = [i for i in items.list_items(db) if cab["kind"] != "sandbin" or (sand and i["id"] == sand["id"])]
+    return render_template("cabinet_edit.html", cab=cab, items=shown, cur=cur, blockers=deletion.cabinet_blockers(db, cid), kinds=cabinets.KINDS)
+
+
+@bp.route("/admin/cabinets/<int:cid>/delete", methods=["POST"])
+@permission_required("cabinets.manage")
+def delete(cid):
+    action, msg = deletion.delete_cabinet(get_db(), cid)
+    if action == "missing":
+        abort(404)
+    flash(msg)
+    return redirect("/admin/cabinets")
 
 
 @bp.route("/admin/cabinets/qr-sheet")

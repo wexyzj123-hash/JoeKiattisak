@@ -218,6 +218,8 @@ def ensure_schema(con) -> None:
         con.execute("ALTER TABLE intake_rows ADD COLUMN requisition_id INTEGER REFERENCES requisitions(id)")
     if "email" not in {r[1] for r in con.execute("PRAGMA table_info(inspectors)")}:
         con.execute("ALTER TABLE inspectors ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+    if "kind" not in {r[1] for r in con.execute("PRAGMA table_info(cabinets)")}:
+        con.execute("ALTER TABLE cabinets ADD COLUMN kind TEXT NOT NULL DEFAULT 'cabinet'")
     if "qr_epoch" not in {r[1] for r in con.execute("PRAGMA table_info(cabinets)")}:
         con.execute("ALTER TABLE cabinets ADD COLUMN qr_epoch INTEGER NOT NULL DEFAULT 0")
     icols = {r[1] for r in con.execute("PRAGMA table_info(inspections)")}

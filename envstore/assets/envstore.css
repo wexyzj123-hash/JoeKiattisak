@@ -219,3 +219,11 @@ body { font-family: "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Segoe UI", sy
 .progress-card .gauge-bar { height: 14px; margin: 10px 0 8px; }
 .crumbs { margin: 0 0 4px; color: var(--muted); font-size: .9rem; }
 .legend .st { margin: 0 4px 0 12px; }
+
+/* ปุ่มลบ/พื้นที่อันตราย */
+.link-danger { background: transparent; color: var(--danger-text); border: 0; padding: 4px 6px; font-weight: 600; box-shadow: none; text-decoration: underline; }
+.link-danger:hover { filter: none; text-decoration: none; }
+.btn-danger { background: var(--danger); color: var(--danger-ink); }
+.danger-zone { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+[hidden] { display: none !important; }
+.content .link-danger { background: transparent; box-shadow: none; padding: 2px 4px; }

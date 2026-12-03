@@ -6,7 +6,7 @@ import io
 
 from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request
 
-from .. import appsettings, flowgen, inspections, inspectors, intake, items, m365cfg
+from .. import appsettings, deletion, flowgen, inspections, inspectors, intake, items, m365cfg
 from ..db import get_db
 from ..ledger import ascii_int
 from ..security import permission_required
@@ -148,6 +148,16 @@ def inspectors_save():
     db, f = get_db(), request.form
     err = inspectors.upsert(db, f.get("employee_id"), f.get("name"), f.get("unit"), 1 if f.get("active", "1") == "1" else 0, email=f.get("email", ""))
     flash(err or "บันทึกแล้ว")
+    return redirect("/admin/inspectors")
+
+
+@bp.route("/admin/inspectors/<int:row_id>/delete", methods=["POST"])
+@permission_required("users.manage")
+def inspectors_delete(row_id):
+    action, msg = deletion.delete_inspector(get_db(), row_id)
+    if action == "missing":
+        abort(404)
+    flash(msg)
     return redirect("/admin/inspectors")
 
 

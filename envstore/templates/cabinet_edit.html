@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}{{ cab['code'] }} · ตู้ฉุกเฉิน{% endblock %}
 {% block body %}
-<h1>ตู้ {{ cab['code'] }}</h1>
+<h1>{{ kinds.get(cab['kind'], 'ตู้') }} {{ cab['code'] }}</h1>
 <form method="post" action="/admin/cabinets/{{ cab['id'] }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 <div class="card"><label>ชื่อ <input name="name_th" value="{{ cab['name_th'] }}" required></label><label>โรงงาน <input name="plant" value="{{ cab['plant'] }}"></label>
 <label>หน่วยงาน <input name="unit" value="{{ cab['unit'] }}"></label><label><input type="checkbox" name="active" value="1"{{ ' checked' if cab['active'] }}> ใช้งาน</label></div>
@@ -10,5 +10,8 @@
 {% for it in items %}<tr><td>{{ it['name_th'] }}</td><td>{{ it['unit'] }}</td><td><input name="req_{{ it['id'] }}" value="{{ cur.get(it['id'], '') }}" inputmode="numeric" size="7" aria-label="จำนวนมาตรฐาน {{ it['name_th'] }}"></td></tr>{% endfor %}</table></div>
 <button type="submit">บันทึก</button></form>
 <form method="post" action="/admin/cabinets/{{ cab['id'] }}/rotate" onsubmit="return confirm('เปลี่ยนรหัสตู้? QR เดิมจะใช้ไม่ได้ทันที')"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">เปลี่ยนรหัสตู้ (เมื่อ QR รั่ว)</button></form>
+<div class="card danger-zone"><h2>ลบ{{ kinds.get(cab['kind'], 'ตู้') }}นี้</h2>
+{% if blockers %}<p class="muted">มีประวัติ ({{ blockers|join(' · ') }}) — กดลบแล้วระบบจะ <strong>ปิดใช้งาน</strong> แทน เพื่อเก็บประวัติไว้ครบ</p>{% else %}<p class="muted">ยังไม่มีผลตรวจหรือใบเบิก — ลบได้ถาวร</p>{% endif %}
+<form method="post" action="/admin/cabinets/{{ cab['id'] }}/delete" onsubmit="return confirm('ลบ {{ cab['code']|e }} ?')"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="btn-danger">{{ 'ปิดใช้งาน (มีประวัติ)' if blockers else 'ลบถาวร' }}</button></form></div>
 <p><a href="/admin/cabinets">← ตู้ทั้งหมด</a> · <a href="/admin/cabinets/{{ cab['id'] }}/qr">QR ของตู้นี้</a></p>
 {% endblock %}

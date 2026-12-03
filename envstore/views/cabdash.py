@@ -31,7 +31,8 @@ STATUS_FILTERS = (("", "ทุกสถานะ"), ("short", "ขาดขอ�
 
 def _filters():
     status = request.args.get("status", "")
-    return (request.args.get("plant", "")[:60], request.args.get("unit", "")[:100], status if status in dict(STATUS_FILTERS) else "", request.args.get("q", "")[:60])
+    kind = request.args.get("kind", "")
+    return (request.args.get("plant", "")[:60], request.args.get("unit", "")[:100], status if status in dict(STATUS_FILTERS) else "", request.args.get("q", "")[:60], kind if kind in cabinets.KINDS else "")
 
 
 @bp.route("/cabinets")
@@ -40,15 +41,15 @@ def index():
     from .. import reminders
     from datetime import date as _d
     db = get_db()
-    plant, unit, status, q = _filters()
+    plant, unit, status, q, kind = _filters()
     m = cabdash.matrix(db, _period(), plant)
-    shown = cabdash.filter_rows(m["rows"], unit, status, q)
+    shown = cabdash.filter_rows(m["rows"], unit, status, q, kind)
     plants = [r[0] for r in db.execute("SELECT DISTINCT plant FROM cabinets WHERE plant<>'' AND active=1 ORDER BY plant")]
     units = [r[0] for r in db.execute("SELECT DISTINCT unit FROM cabinets WHERE unit<>'' AND active=1 ORDER BY unit")]
     due = reminders.due_day(db)
-    return render_template("cabinets_dash.html", m=m, rows=shown, sm=cabdash.summarize(m["rows"]), plants=plants, units=units, plant=plant, unit=unit, status=status, q=q,
+    return render_template("cabinets_dash.html", m=m, rows=shown, sm=cabdash.summarize(m["rows"]), plants=plants, units=units, plant=plant, unit=unit, status=status, q=q, kind=kind,
                            status_filters=STATUS_FILTERS, due=due, today=_d.today(), can_remind=can(g.user, "cabinets.manage") or can(g.user, "req.manage"),
-                           can_qr=can(g.user, "cabinets.manage"), filtered=bool(plant or unit or status or q))
+                           can_qr=can(g.user, "cabinets.manage"), filtered=bool(plant or unit or status or q or kind))
 
 
 @bp.route("/cabinets/<int:cid>")
@@ -95,9 +96,9 @@ def remind(cid):
 @bp.route("/cabinets/export.xlsx")
 @permission_required("store.view")
 def export():
-    plant, unit, status, q = _filters()
+    plant, unit, status, q, kind = _filters()
     m = cabdash.matrix(get_db(), _period(), plant)
-    m = {**m, "rows": cabdash.filter_rows(m["rows"], unit, status, q)}
+    m = {**m, "rows": cabdash.filter_rows(m["rows"], unit, status, q, kind)}
     data = cabdash.matrix_xlsx(m)
     return Response(data, mimetype=XLSX, headers={"Content-Disposition": 'attachment; filename="cabinet-status.xlsx"'})
 

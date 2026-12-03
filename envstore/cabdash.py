@@ -113,13 +113,15 @@ def control_xlsx(db, fy: int) -> bytes:
     return buf.getvalue()
 
 
-def filter_rows(rows: list[dict], unit: str = "", status: str = "", q: str = "") -> list[dict]:
+def filter_rows(rows: list[dict], unit: str = "", status: str = "", q: str = "", kind: str = "") -> list[dict]:
     """กรองแถวแดชบอร์ดตู้ตามหน่วยงาน/สถานะ/คำค้น (รหัสตู้ ชื่อ โรงงาน)"""
     q = (q or "").strip().lower()
     out = []
     for r in rows:
         c = r["cab"]
         if unit and (c["unit"] or "") != unit:
+            continue
+        if kind and (c["kind"] or "cabinet") != kind:
             continue
         if q and q not in f"{c['code']} {c['name_th']} {c['plant']}".lower():
             continue
