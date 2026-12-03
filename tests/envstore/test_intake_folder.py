@@ -124,3 +124,14 @@ def test_resolve_secret_falls_back_to_sso_like_the_app(monkeypatch):
     monkeypatch.delenv("SSO_SECRET")
     with pytest.raises(RuntimeError):
         resolve_secret()
+
+
+def test_forms_question_list_matches_headers_the_importer_understands(db, cid, tmp_path):
+    import importlib.util, os as _os
+    spec = importlib.util.spec_from_file_location("fq", _os.path.join(_os.path.dirname(__file__), "..", "..", "tools", "forms_questions.py"))
+    fq = importlib.util.module_from_spec(spec); spec.loader.exec_module(fq)
+    txt = fq.build(db)
+    for r in db.execute("SELECT name_th, unit, consumable FROM items WHERE active=1"):
+        assert f"{r['name_th']} ({r['unit']})" in txt
+        assert (f"สภาพ{r['name_th']}" in txt) == (not r["consumable"])
+    assert "รหัสพนักงาน" in txt and "รหัสยืนยันจาก QR" in txt and "องค์ประกอบมาตรฐาน" in txt
