@@ -16,3 +16,99 @@
  :root:not([data-theme="light"]) .st{background:#2a3548;color:#e6edf7}
  :root:not([data-theme="light"]) .st-ok{background:#12351f;color:#9be3b5}:root:not([data-theme="light"]) .st-warn{background:#43320a;color:#ffd98a}:root:not([data-theme="light"]) .st-bad{background:#4a1714;color:#ffb3ad}
 }
+
+/* ===== ธีมแดชบอร์ดของ Environment Store (ใช้กับทุกหน้าผ่านตัวแปรสีของธีมร่วม) ===== */
+.content { max-width: 1360px; width: 100%; margin: 0 auto; }
+.content > h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; margin: .1em 0 .7em; }
+.content h2 { font-size: 1.1rem; font-weight: 700; }
+.content > .muted:first-of-type, .content > h1 + p.muted { margin-top: -.4em; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 4px; flex-wrap: wrap; }
+.card-head h2 { margin: 0; }
+.card-head .btn { background: transparent; color: var(--link); border: 1px solid var(--line); padding: 5px 12px; font-size: .85rem; font-weight: 600; }
+.card-head .btn:hover { border-color: var(--primary); filter: none; }
+.content .card { box-shadow: 0 1px 2px rgba(10, 30, 70, .05); }
+:root[data-theme="dark"] .content .card { box-shadow: none; }
+
+/* ฮีโร่แถบบน (หน้าแรก) */
+.hero-slim { padding: 22px 26px; margin-bottom: 16px; }
+.hero-slim h1 { font-size: 1.7rem; margin: .05em 0 .25em; }
+.hero-slim p { opacity: .95; margin-bottom: 12px; }
+
+/* การ์ดตัวเลข (KPI) */
+.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 700px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.kpis .kpi { padding: 14px; column-gap: 10px; }
+.kpis .kpi-ic { width: 40px; height: 40px; }
+.donut-row { justify-content: center; }
+.kpi { transition: border-color .15s, box-shadow .15s, transform .15s; }
+.kpi:hover { box-shadow: 0 6px 18px rgba(10, 58, 143, .12); }
+.kpi-n small { font-size: 1rem; font-weight: 600; color: var(--muted); margin-left: 2px; }
+.kpi-warn .kpi-ic { background: rgba(255, 159, 28, .16); }
+.kpi-danger .kpi-ic { background: rgba(255, 77, 79, .14); }
+.kpi-ok .kpi-ic { background: rgba(31, 165, 122, .16); }
+
+/* เลย์เอาต์กริดแดชบอร์ด: 2 คอลัมน์ ใบกว้างเต็มแถว */
+.dash-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dash-main .dash-wide { grid-column: 1 / -1; }
+@media (max-width: 900px) { .dash-main { grid-template-columns: minmax(0, 1fr); } }
+.dash-card { max-width: none; gap: 10px; }
+
+/* งานที่ต้องทำ */
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.todo a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); text-decoration: none; }
+.todo a:hover { border-color: var(--primary); }
+.todo-n { min-width: 2.4rem; text-align: center; font-weight: 800; font-size: 1.15rem; padding: 2px 8px; border-radius: 10px; background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+.todo-n.warn { background: #fff1d6; color: #6b3f00; border-color: #f2d28c; }
+.todo-n.bad { background: #fde4e2; color: #8f1010; border-color: #f2b5b0; }
+.todo .is-zero a { opacity: .65; }
+:root[data-theme="dark"] .todo-n.warn { background: #43320a; color: #ffd98a; border-color: #6b4f12; }
+:root[data-theme="dark"] .todo-n.bad { background: #4a1714; color: #ffb3ad; border-color: #7a2a25; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .todo-n.warn { background: #43320a; color: #ffd98a; border-color: #6b4f12; }
+  :root:not([data-theme="light"]) .todo-n.bad { background: #4a1714; color: #ffb3ad; border-color: #7a2a25; }
+}
+
+/* มาตรวัดสต็อก */
+.gauges { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.gauge-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
+.gauge-bar { position: relative; height: 12px; border-radius: 8px; background: var(--line); margin: 7px 0 5px; }
+.gauge-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: #1a8f4d; }
+.gauge-bar i.low { background: #b3261e; }
+.gauge-bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: var(--text); opacity: .75; text-decoration: none; }
+.gauge-meta { font-size: .92rem; }
+
+/* ฟีดการเคลื่อนไหว */
+.feed { list-style: none; margin: 0; padding: 0; display: grid; }
+.feed li { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.feed li:last-child { border-bottom: 0; }
+.mv { text-align: center; font-weight: 800; padding: 2px 8px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.mv.in { background: #e3f6ea; color: #0f5a32; }
+.mv.out { background: #fde4e2; color: #8f1010; }
+:root[data-theme="dark"] .mv.in { background: #12351f; color: #9be3b5; }
+:root[data-theme="dark"] .mv.out { background: #4a1714; color: #ffb3ad; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mv.in { background: #12351f; color: #9be3b5; }
+  :root:not([data-theme="light"]) .mv.out { background: #4a1714; color: #ffb3ad; }
+}
+@media (max-width: 640px) { .feed li { grid-template-columns: 64px minmax(0, 1fr); } .feed time { grid-column: 2; font-size: .82rem; } }
+
+/* ตาราง: หัวตารางนุ่ม แถวไฮไลต์เมื่อชี้ — ใช้กับทุกหน้า */
+.content table { width: 100%; }
+.content table th { font-size: .84rem; font-weight: 700; color: var(--muted); background: var(--panel-2); white-space: nowrap; }
+.content table tr:first-child th:first-child { border-top-left-radius: 10px; }
+.content table tr:first-child th:last-child { border-top-right-radius: 10px; }
+.content table tr:hover td { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.content table td a { font-weight: 600; text-decoration: none; }
+.content table td a:hover { text-decoration: underline; }
+.content .card.table-wrap { padding: 8px 12px 12px; }
+.heatmap th, .heatmap td, .content .heatmap tr:hover td { background: transparent; }
+
+/* ฟอร์มและปุ่มในทุกหน้า */
+.content form label { font-weight: 600; color: var(--text); }
+.content form label input, .content form label select, .content form label textarea { font-weight: 400; }
+.content input:focus, .content select:focus, .content textarea:focus { border-color: var(--primary); outline: 3px solid color-mix(in srgb, var(--primary) 25%, transparent); outline-offset: 0; }
+.content button, .content .btn { box-shadow: 0 1px 2px rgba(10, 58, 143, .18); }
+.content .card-head .btn { box-shadow: none; }
+.empty-state p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .kpi { transition: none; } }
