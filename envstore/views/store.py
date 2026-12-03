@@ -36,8 +36,34 @@ def item_history(item_id):
     return render_template("item_history.html", item=it, balance=b, status=ledger.status(it, b), moves=ledger.history(db, item_id))
 
 
+def _units(db) -> list[str]:
+    """หน่วยงานจากฐานข้อมูล: ตู้ฉุกเฉิน ทะเบียนผู้ตรวจ และผู้ใช้ระบบ (ไม่ซ้ำ เรียงตามชื่อ)"""
+    rows = db.execute("SELECT unit FROM cabinets WHERE unit<>'' UNION SELECT unit FROM inspectors WHERE unit<>'' AND active=1 UNION SELECT unit FROM users WHERE unit<>'' ORDER BY 1").fetchall()
+    return [r[0] for r in rows]
+
+
+def _recipient(db, units: list[str]) -> str:
+    """ผู้รับจากหน้าจ่ายออก: ต้องเลือกหน่วยงาน (และคนในทะเบียนถ้าระบุ) จากฐานข้อมูลเท่านั้น → ข้อความเก็บในบัญชีเคลื่อนไหว"""
+    unit = (request.form.get("unit") or "").strip()
+    emp = (request.form.get("employee_id") or "").strip()
+    if units and unit not in units:
+        raise ValueError("ต้องเลือกหน่วยงานผู้รับจากรายการ")
+    if not units and unit:
+        raise ValueError("ไม่พบหน่วยงานนี้ในระบบ")
+    who = ""
+    if emp:
+        ins = db.execute("SELECT * FROM inspectors WHERE employee_id=? AND active=1", (emp,)).fetchone()
+        if ins is None:
+            raise ValueError("ไม่พบผู้รับในทะเบียนพนักงาน")
+        if unit and (ins["unit"] or "").strip() and ins["unit"].strip() != unit:
+            raise ValueError("ผู้รับไม่ได้อยู่ในหน่วยงานที่เลือก")
+        who = f"{ins['employee_id']} {ins['name']}"
+    return " · ".join(x for x in (unit, who) if x)[:100]
+
+
 def _move_form(kind: str):
     db = get_db()
+    units = _units(db) if kind == "issue" else []
     if request.method == "POST":
         try:
             item_id = ledger.ascii_int(request.form.get("item_id", ""))
@@ -52,8 +78,9 @@ def _move_form(kind: str):
                 ledger.receive(db, item_id, qty, user_id=g.user["id"], note=note)
                 flash(f"รับเข้า {it['name_th']} {qty:,} {it['unit']} แล้ว")
             else:
-                ledger.issue(db, item_id, qty, user_id=g.user["id"], note=note, to_whom=(request.form.get("to_whom") or "").strip()[:100])
-                flash(f"จ่ายออก {it['name_th']} {qty:,} {it['unit']} แล้ว")
+                to_whom = _recipient(db, units)
+                ledger.issue(db, item_id, qty, user_id=g.user["id"], note=note, to_whom=to_whom)
+                flash(f"จ่ายออก {it['name_th']} {qty:,} {it['unit']}" + (f" ให้ {to_whom}" if to_whom else "") + " แล้ว")
             return redirect(f"/store/{kind}")
         except ledger.InsufficientStock as exc:
             flash(f"จ่ายไม่ได้ — คงเหลือเพียง {exc.balance:,} (ต้องการจ่ายมากกว่าที่มี)")
@@ -64,7 +91,8 @@ def _move_form(kind: str):
     if kind == "receive":
         for r in db.execute("SELECT l.item_id, r.id, r.number FROM rfq_lines l JOIN rfqs r ON r.id=l.rfq_id WHERE r.status='sent' AND l.received_qty < l.qty"):
             open_rfq.setdefault(r["item_id"], []).append((r["id"], r["number"]))
-    return render_template("move_form.html", kind=kind, items=items.list_items(db), bals=bals, open_rfq=open_rfq)
+    people = db.execute("SELECT employee_id, name, unit FROM inspectors WHERE active=1 ORDER BY unit, name").fetchall() if kind == "issue" else []
+    return render_template("move_form.html", kind=kind, items=items.list_items(db), bals=bals, open_rfq=open_rfq, units=units, people=people)
 
 
 @bp.route("/store/receive", methods=["GET", "POST"])

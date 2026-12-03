@@ -229,3 +229,28 @@ def test_qr_sheets_scale_svg_to_card(app, db, cid):
     for url in ("/admin/cabinets/qr-sheet", f"/admin/cabinets/{cid}/qr"):
         html = c.get(url).get_data(as_text=True)
         assert 'class="qrbox"' in html and ".qrbox svg{display:block;width:100%;height:auto}" in html
+
+
+def test_issue_form_recipient_must_come_from_database(app, db, cid):
+    from envstore import inspectors as _ins
+    from tests.envstore.conftest import csrf
+    from tests.envstore.helpers import stock
+    ids = stock(app, {"ผ้าถู": 50})
+    iid = ids["ผ้าถู"]
+    c = _login(app, "admin")
+    html = c.get("/store/issue").get_data(as_text=True)
+    assert 'name="unit"' in html and 'name="employee_id"' in html and "EMP123" in html and "ผลิต 1" in html
+    base = {"_csrf": csrf(c), "item_id": iid, "qty": "5"}
+    c.post("/store/issue", data={**base, "unit": "หน่วยที่ไม่มี"})
+    assert db.execute("SELECT COUNT(*) FROM movements WHERE kind='issue'").fetchone()[0] == 0
+    c.post("/store/issue", data={**base})                                       # ไม่เลือกหน่วยงาน
+    assert db.execute("SELECT COUNT(*) FROM movements WHERE kind='issue'").fetchone()[0] == 0
+    _ins.upsert(db, "EMP777", "คนอื่น", "ผลิต 2")
+    c.post("/store/issue", data={**base, "unit": "ผลิต 1", "employee_id": "EMP777"})   # คนละหน่วย
+    c.post("/store/issue", data={**base, "unit": "ผลิต 1", "employee_id": "NOBODY"})
+    assert db.execute("SELECT COUNT(*) FROM movements WHERE kind='issue'").fetchone()[0] == 0
+    c.post("/store/issue", data={**base, "unit": "ผลิต 1", "employee_id": "EMP123"})
+    row = db.execute("SELECT reason FROM movements WHERE kind='issue'").fetchone()
+    assert row and "ผลิต 1" in row[0] and "EMP123" in row[0]
+    c.post("/store/issue", data={**base, "unit": "ผลิต 1"})                      # หน่วยงานอย่างเดียวได้
+    assert db.execute("SELECT COUNT(*) FROM movements WHERE kind='issue'").fetchone()[0] == 2
