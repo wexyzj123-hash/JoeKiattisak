@@ -191,3 +191,34 @@ def test_flow_workbook_has_table_and_headers_importer_understands(db, cid, tmp_p
     _put(tmp_path, "t.xlsx", formsample.workbook_template(db))
     out = intake.import_folder(db, str(tmp_path), SECRET)
     assert out["errors"] == [] and out["new"] == 0
+
+
+def test_thai_forms_workbook_headers_give_submission_time(db, cid, tmp_path):
+    """ไฟล์ Excel ของ Forms ภาษาไทย: «เวลาที่เสร็จสมบูรณ์» (เซลล์วันเวลา) ต้องถูกอ่านเป็นเวลาส่ง ไม่ถูกพักเรื่อง «ไม่พบเวลาส่ง»"""
+    from datetime import datetime, timedelta
+    from envstore import formsample
+    code = db.execute("SELECT code FROM cabinets WHERE id=?", (cid,)).fetchone()[0]
+    import io
+    from openpyxl import load_workbook
+    wb = load_workbook(io.BytesIO(formsample.build(db, code, SECRET)))
+    ws = wb.active
+    heads = [c.value for c in ws[1]]
+    row = [c.value for c in ws[2]]
+    heads[heads.index("Completion time")] = "เวลาที่เสร็จสมบูรณ์"
+    heads[heads.index("Start time")] = "เวลาเริ่มต้น"
+    heads[heads.index("Email")] = "อีเมล"
+    for i, h in enumerate(heads):
+        ws.cell(1, i + 1).value = h
+    ws.cell(2, heads.index("เวลาที่เสร็จสมบูรณ์") + 1).value = datetime.now() - timedelta(minutes=2)
+    buf = io.BytesIO(); wb.save(buf)
+    _put(tmp_path, "th.xlsx", buf.getvalue())
+    out = intake.import_folder(db, str(tmp_path), SECRET)
+    assert out["accepted"] == 1 and out["review"] == 0
+
+
+def test_posix_tz_for_windows_runtime():
+    from shared.timezone import posix_tz
+    assert posix_tz("Asia/Bangkok") == "ICT-7"
+    assert posix_tz("Asia/Kolkata") == "ICT-5:30"
+    assert posix_tz("UTC") == "ICT-0"
+    assert posix_tz("America/Sao_Paulo") == "ICT+3"

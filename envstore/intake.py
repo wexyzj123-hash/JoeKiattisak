@@ -25,7 +25,7 @@ ALIASES = {
     "qr_token": {"qrtoken", "token", "รหัสยืนยันจากqr", "รหัสยืนยัน", "รหัสยืนยันจากqrกรอกให้อัตโนมัติ"},
     "note": {"note", "หมายเหตุ", "หมายเหตุปัญหาที่พบ"},
     "checks": {"checks", "องค์ประกอบ", "องค์ประกอบมาตรฐาน", "ข้อที่เรียบร้อย"},
-    "submitted_at": {"submittedat", "completiontime", "created", "createdat", "สร้างเมื่อ", "เวลาส่ง", "เวลาที่ส่ง"},
+    "submitted_at": {"submittedat", "completiontime", "เวลาที่เสร็จสมบูรณ์", "เวลาเสร็จสมบูรณ์", "created", "createdat", "สร้างเมื่อ", "เวลาส่ง", "เวลาที่ส่ง"},
     "response_id": {"responseid", "รหัสคำตอบ"},
 }
 

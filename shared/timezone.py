@@ -16,7 +16,19 @@ def apply_timezone() -> str:
         ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError, OSError):
         name = DEFAULT_TZ
-    os.environ["TZ"] = name
-    if hasattr(time, "tzset"):                      # Windows ไม่มี time.tzset — ใช้โซนเวลาของเครื่อง (ตั้ง Windows เป็นเวลาไทย)
+    if hasattr(time, "tzset"):
+        os.environ["TZ"] = name
         time.tzset()
+    else:                                           # Windows: runtime C อ่าน TZ เป็นรูปแบบ POSIX (เช่น ICT-7) — ชื่อ IANA อย่าง Asia/Bangkok จะถูกตีเป็น UTC
+        os.environ["TZ"] = posix_tz(name)
     return name
+
+
+def posix_tz(name: str) -> str:
+    """แปลงชื่อโซน IANA เป็นรูปแบบ TZ ที่ runtime ของ Windows เข้าใจ (ไม่รวมเวลาออมแสง) เช่น Asia/Bangkok → ICT-7"""
+    from datetime import datetime
+    off = ZoneInfo(name).utcoffset(datetime.now())
+    secs = int(off.total_seconds()) if off is not None else 0
+    sign, secs = ("-" if secs >= 0 else "+"), abs(secs)         # รูปแบบ POSIX กลับเครื่องหมาย: UTC+7 เขียนเป็น -7
+    h, m = divmod(secs // 60, 60)
+    return f"ICT{sign}{h}" + (f":{m:02d}" if m else "")
