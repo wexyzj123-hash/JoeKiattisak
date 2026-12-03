@@ -13,6 +13,17 @@ from .security import install_csrf
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
+def resolve_secret() -> str:
+    """คีย์ลับของแอป: ENV_SECRET_KEY ถ้ามี ไม่งั้นอนุมานจาก SSO_SECRET (ติดตั้งเก่าที่ยังไม่มี ENV_SECRET_KEY) — เครื่องมือบรรทัดคำสั่งต้องใช้ฟังก์ชันนี้ ไม่อ่าน ENV_SECRET_KEY ตรงๆ"""
+    key = os.environ.get("ENV_SECRET_KEY")
+    sso = os.environ.get("SSO_SECRET", "")
+    if key:
+        return key
+    if sso:
+        return hashlib.sha256(("envstore-session:" + sso).encode()).hexdigest()
+    raise RuntimeError("ต้องตั้ง ENV_SECRET_KEY ในไฟล์ .env (ไม่ใช้คีย์เดาได้)")
+
+
 def create_app(test_config: dict | None = None) -> Flask:
     from shared.timezone import apply_timezone
     apply_timezone()
@@ -28,14 +39,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config:
         app.config.update(test_config)
     if not app.config.get("SECRET_KEY"):
-        key = os.environ.get("ENV_SECRET_KEY")
-        sso = os.environ.get("SSO_SECRET", "")
-        if key:
-            app.config["SECRET_KEY"] = key
-        elif sso:
-            app.config["SECRET_KEY"] = hashlib.sha256(("envstore-session:" + sso).encode()).hexdigest()
-        else:
-            raise RuntimeError("ต้องตั้ง ENV_SECRET_KEY ในไฟล์ .env (ไม่ใช้คีย์เดาได้)")
+        app.config["SECRET_KEY"] = resolve_secret()
     envdb.init_app(app)
     install_csrf(app)
     from markupsafe import Markup

@@ -17,7 +17,7 @@ def build(db, cabinet_code: str, secret: str, employee_id: str = "EMP123", name:
     std = cabinets.standard(db, cab["id"])
     head = ["ID", "Start time", "Completion time", "Email", "Name", "รหัสพนักงาน", "ชื่อ-นามสกุล", "ตู้ที่ตรวจ", "รหัสยืนยันจาก QR"]
     row = [1, (now - timedelta(minutes=3)).strftime("%Y-%m-%d %H:%M:%S"), now.strftime("%Y-%m-%d %H:%M:%S"), "anonymous", "",
-           f"{employee_id} — {name}", name, cab["code"], cabinets.qr_token(secret, cab["code"], cabinets.period_of(now.date()))]
+           f"{employee_id} — {name}", name, cab["code"], cabinets.qr_token(secret, cab["code"], cabinets.period_of(now.date()), cab["qr_epoch"])]
     for s in std:
         head.append(f"{s['name_th']} ({s['unit']})")
         row.append(s["required_qty"])

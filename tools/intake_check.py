@@ -15,6 +15,7 @@ from shared.envfile import load_env  # noqa: E402
 
 load_env(os.path.join(ROOT, ".env"))
 from envstore import db as envdb, intake  # noqa: E402
+from envstore.app import resolve_secret  # noqa: E402
 
 folder = os.environ.get("ENV_INTAKE_DIR", "").strip()
 print("ENV_INTAKE_DIR =", repr(folder) if folder else "(ไม่ได้ตั้ง — ใส่ใน .env แล้ว RestartPortal.bat)")
@@ -35,7 +36,7 @@ if not os.path.isfile(dbp):
 con = envdb.connect(dbp)
 print("ผู้ตรวจในทะเบียน:", con.execute("SELECT COUNT(*) FROM inspectors WHERE active=1").fetchone()[0], "คน")
 if "--run" in sys.argv:
-    print("ผลนำเข้า 1 รอบ:", intake.import_folder(con, folder, os.environ.get("ENV_SECRET_KEY", "")))
+    print("ผลนำเข้า 1 รอบ:", intake.import_folder(con, folder, resolve_secret()))
 print("แถวล่าสุดในตารางพัก:")
 for r in con.execute("SELECT id, source, status, substr(reason,1,150) reason FROM intake_rows ORDER BY id DESC LIMIT 5"):
     print("  ", dict(r))

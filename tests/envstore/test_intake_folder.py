@@ -106,3 +106,21 @@ def test_sample_unknown_cabinet_raises(db):
     from envstore import formsample
     with pytest.raises(ValueError):
         formsample.build(db, "NOPE", SECRET)
+
+
+def test_sample_accepted_when_cabinet_qr_rotated(db, cid, tmp_path):
+    from envstore import formsample
+    db.execute("UPDATE cabinets SET qr_epoch=3 WHERE id=?", (cid,))
+    code = db.execute("SELECT code FROM cabinets WHERE id=?", (cid,)).fetchone()[0]
+    _put(tmp_path, "S.xlsx", formsample.build(db, code, SECRET))
+    assert intake.import_folder(db, str(tmp_path), SECRET)["accepted"] == 1
+
+
+def test_resolve_secret_falls_back_to_sso_like_the_app(monkeypatch):
+    from envstore.app import create_app, resolve_secret
+    monkeypatch.delenv("ENV_SECRET_KEY", raising=False)
+    monkeypatch.setenv("SSO_SECRET", "x" * 40)
+    assert create_app({"TESTING": True, "DATABASE": ":memory:"}).config["SECRET_KEY"] == resolve_secret()
+    monkeypatch.delenv("SSO_SECRET")
+    with pytest.raises(RuntimeError):
+        resolve_secret()
