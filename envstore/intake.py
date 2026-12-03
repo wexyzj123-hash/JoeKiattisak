@@ -349,6 +349,64 @@ def import_file(db, filename: str, data: bytes, secret: str):
 
 
 # ---------------- Microsoft Graph ----------------
+STABLE_SECONDS = 30                                         # ไฟล์ที่เพิ่งถูกแก้ไม่ถึงเท่านี้ = OneDrive/Forms ยังเขียนอยู่ ข้ามไปรอบหน้า
+MAX_FOLDER_FILES = 20
+
+
+def import_folder(db, folder: str, secret: str, now: float | None = None) -> dict | None:
+    """นำเข้าไฟล์ .xlsx/.csv ในโฟลเดอร์ (เช่นโฟลเดอร์ที่ OneDrive ซิงก์ไฟล์คำตอบ Forms มาไว้) — ไม่ลงไปโฟลเดอร์ย่อย, ข้ามไฟล์ชั่วคราว/ซ่อน/ยังเขียนไม่เสร็จ/ไม่เปลี่ยนจากรอบก่อน
+    แถวซ้ำถูกกันด้วยรหัสแถว (ResponseId หรือแฮช) เหมือนการอัปโหลดมือ"""
+    import os
+    import time
+    folder = (folder or "").strip()
+    if not folder:
+        return None
+    out = {"files": 0, "new": 0, "accepted": 0, "review": 0, "errors": []}
+    if not os.path.isdir(folder):
+        out["errors"].append("ไม่พบโฟลเดอร์นำเข้า")
+        return out
+    now = time.time() if now is None else now
+    try:
+        seen = json.loads(appsettings.get(db, "intake_folder_seen") or "{}")
+    except ValueError:
+        seen = {}
+    try:
+        names = sorted(n for n in os.listdir(folder) if n.lower().endswith((".xlsx", ".csv")) and not n.startswith(("~$", ".")))
+    except OSError:
+        out["errors"].append("อ่านโฟลเดอร์นำเข้าไม่ได้")
+        return out
+    for name in names[:MAX_FOLDER_FILES]:
+        path = os.path.join(folder, name)
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        if not os.path.isfile(path) or os.path.islink(path) or now - st.st_mtime < STABLE_SECONDS:
+            continue
+        sig = f"{st.st_size}:{int(st.st_mtime)}"
+        if seen.get(name) == sig:
+            continue
+        seen[name] = sig                                        # ไฟล์เสีย/ใหญ่เกินก็จดไว้ ไม่อ่านซ้ำทุกรอบจนกว่าจะถูกแก้
+        if st.st_size > MAX_FILE:
+            out["errors"].append(f"{name}: ไฟล์ใหญ่เกิน 2 MB")
+            continue
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read(MAX_FILE + 1)
+        except OSError:
+            seen.pop(name, None)                                # อ่านไม่ได้ชั่วคราว (ถูกล็อก) → ลองใหม่รอบหน้า
+            continue
+        res, errors = import_file(db, name, data, secret)
+        if errors:
+            out["errors"].append(f"{name}: {'; '.join(errors)}")
+            continue
+        out["files"] += 1
+        for k in ("new", "accepted", "review"):
+            out[k] += res.get(k, 0)
+    appsettings.put(db, "intake_folder_seen", json.dumps({k: v for k, v in seen.items() if k in names}))
+    return out
+
+
 def pull(db, client, secret: str, now: datetime | None = None) -> dict:
     """ดึงจาก SharePoint ผ่าน Graph (delta) → ตารางพัก → ตรวจ/ยอมรับอัตโนมัติ; บันทึกผลรอบใน intake_runs"""
     from .msgraph import GraphError, GraphResync

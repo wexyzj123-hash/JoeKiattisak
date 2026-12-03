@@ -36,6 +36,10 @@ if __name__ == "__main__":
                                 intake.pull_if_configured(con, app.config["SECRET_KEY"])
                             except ImportError:
                                 pass
+                            folder = os.environ.get("ENV_INTAKE_DIR", "").strip()      # โฟลเดอร์ที่ OneDrive ซิงก์ไฟล์คำตอบ Forms (ไม่ผ่าน Graph)
+                            if folder:
+                                from envstore import intake
+                                intake.import_folder(con, folder, app.config["SECRET_KEY"])
                     finally:
                         con.close()
                 except Exception as exc:  # noqa: BLE001 — งานเบื้องหลังพังต้องไม่ล้มเว็บ

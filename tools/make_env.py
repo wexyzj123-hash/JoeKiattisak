@@ -25,6 +25,9 @@ SAFETY_TIMEZONE=Asia/Bangkok
 UTCMMS_URL={utcmms}
 ECHECK_URL={echeck}
 
+# นำเข้าผลตรวจจากโฟลเดอร์ที่ OneDrive ซิงก์ไฟล์คำตอบ Microsoft Forms (ไม่ต้องมี Entra app) — ใส่พาธโฟลเดอร์ แล้วเปิดระบบใหม่
+#ENV_INTAKE_DIR=C:\\Users\\ชื่อผู้ใช้\\OneDrive - AISIN\\FormsResponses
+
 # ช่องทางแจ้งเตือน (ไม่บังคับ — ใส่เฉพาะช่องทางที่ใช้ แล้วเปิดระบบใหม่)
 #TELEGRAM_BOT_TOKEN=
 #LINE_CHANNEL_TOKEN=

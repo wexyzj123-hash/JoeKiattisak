@@ -48,7 +48,8 @@ def client(http, sleeps=None):
 
 
 def item(i, **f):
-    return {"id": str(i), "createdDateTime": "2026-11-21T09:00:00Z", "fields": f}
+    from datetime import datetime, timezone
+    return {"id": str(i), "createdDateTime": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "fields": f}     # ไม่ตรึงวันที่ — QR token ใช้ได้เฉพาะเดือนนี้/เดือนก่อน
 
 
 def test_token_requested_once_and_cached():
