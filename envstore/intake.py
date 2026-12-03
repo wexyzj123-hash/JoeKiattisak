@@ -27,6 +27,9 @@ ALIASES = {
     "checks": {"checks", "องค์ประกอบ", "องค์ประกอบมาตรฐาน", "ข้อที่เรียบร้อย"},
     "submitted_at": {"submittedat", "completiontime", "เวลาที่เสร็จสมบูรณ์", "เวลาเสร็จสมบูรณ์", "created", "createdat", "สร้างเมื่อ", "เวลาส่ง", "เวลาที่ส่ง"},
     "response_id": {"responseid", "รหัสคำตอบ"},
+    "req_no": {"เลขที่ใบเบิก", "เลขใบเบิก", "reqno", "requisitionno"},
+    "req_token": {"รหัสยืนยันใบเบิก", "รหัสใบเบิก", "reqtoken"},
+    "action": {"การดำเนินการ", "ดำเนินการ", "action"},
 }
 
 
@@ -54,7 +57,7 @@ def _short(name: str) -> str:
 
 def normalize(db, raw: dict) -> dict:
     """คอลัมน์/ฟิลด์ที่ได้มา (ชื่อภาษาอังกฤษหรือไทย) → โครงมาตรฐาน; ค่าทั้งหมดยังเป็นข้อความดิบ (ตรวจชนิดทีหลัง)"""
-    n = {"employee_id": "", "name": "", "cabinet_code": "", "qr_token": "", "note": "", "checks": "", "submitted_at": "", "response_id": "", "counts": {}, "conditions": {}}
+    n = {"employee_id": "", "name": "", "cabinet_code": "", "qr_token": "", "note": "", "checks": "", "submitted_at": "", "response_id": "", "req_no": "", "req_token": "", "action": "", "counts": {}, "conditions": {}}
     its = db.execute("SELECT id, code, name_th FROM items").fetchall()
     by_code = {_k(i["code"]).replace("-", ""): i["id"] for i in its}
     by_short = {_k(_short(i["name_th"])): i["id"] for i in its}
@@ -174,6 +177,47 @@ def evaluate(db, n: dict, now: datetime, secret: str, external_id: str = ""):
     return hard, soft, ctx
 
 
+def evaluate_req(db, n: dict, secret: str):
+    """แถวจากฟอร์มที่ 2 (ยืนยันรับของ / เติมของที่ตู้): คืน (hard, soft, ctx) — soft = ไม่ผ่านกฎความน่าเชื่อถือ ต้องให้เจ้าหน้าที่ตัดสิน"""
+    from . import requisitions
+    hard, soft, ctx = [], [], {}
+    row = db.execute("SELECT id FROM requisitions WHERE upper(number)=upper(?)", (n["req_no"].strip(),)).fetchone()
+    if row is None:
+        hard.append("ไม่พบใบเบิกตามเลขที่กรอก")
+        return hard, soft, ctx
+    r = requisitions.get(db, row[0])
+    act = n["action"].strip()
+    action = "refill" if "เติม" in act else ("receive" if "รับ" in act else None)
+    if action is None:
+        hard.append("การดำเนินการต้องเป็น «รับของแล้ว» หรือ «เติมของที่ตู้แล้ว»")
+    ctx.update(r=r, action=action)
+    if not requisitions.slip_ok(secret, r, n["req_token"]):
+        soft.append("รหัสยืนยันใบเบิกไม่ถูกต้อง")
+    ins = inspectors.find(db, n["employee_id"])
+    if ins is None or not ins["active"]:
+        soft.append("รหัสพนักงานไม่อยู่ในทะเบียนผู้มีสิทธิ์ตรวจ")
+    elif ins["unit"] and ins["unit"].strip() != (r["cab_unit"] or "").strip():
+        soft.append("ผู้ยืนยันไม่ได้อยู่ในหน่วยงานของตู้นี้")
+    ctx["inspector"] = ins
+    if action == "receive":
+        if r["status"] != "issued":
+            soft.append("ใบเบิกยังไม่ได้เตรียมของหรือปิดไปแล้ว")
+        elif r["received_at"]:
+            soft.append("ใบเบิกนี้ยืนยันรับของไปแล้ว")
+    elif action == "refill" and r["status"] not in ("open", "issued"):
+        soft.append("ใบเบิกนี้ปิดหรือยืนยันเติมของไปแล้ว")
+    return hard, soft, ctx
+
+
+def _apply_req(db, ctx: dict, n: dict) -> list[str]:
+    from . import requisitions
+    ins = ctx.get("inspector")
+    name = (ins["name"] if ins else "") or n["name"] or n["employee_id"]
+    if ctx["action"] == "receive":
+        return requisitions.receive_external(db, ctx["r"]["id"], n["employee_id"], name)
+    return requisitions.confirm_external(db, ctx["r"]["id"], n["employee_id"], name)
+
+
 def _audit_flag(db, external_id: str) -> int:
     pct = appsettings.get_int(db, "audit_pct", 0, 100)
     return 1 if int(hashlib.sha256(external_id.encode()).hexdigest()[:8], 16) % 100 < pct else 0
@@ -201,6 +245,20 @@ def process_row(db, row_id: int, secret: str, now: datetime | None = None) -> st
         except (ValueError, TypeError):
             _review(db, row_id, ["อ่านข้อมูลแถวไม่ได้"], "")
             return "needs_review"
+        if n["req_no"]:                                           # ฟอร์มที่ 2: ยืนยันรับของ/เติมของ ตามใบเบิก
+            hard, soft, rctx = evaluate_req(db, n, secret)
+            r = rctx.get("r")
+            db.execute("UPDATE intake_rows SET employee_id=?, cabinet_code=?, requisition_id=?, submitted_at=? WHERE id=?",
+                       (n["employee_id"][:20], (r["code"] if r else n["req_no"])[:20], r["id"] if r else None, (_parse_dt(n["submitted_at"]) or now).strftime("%Y-%m-%d %H:%M:%S"), row_id))
+            if hard or soft:
+                _review(db, row_id, hard + soft, "")
+                return "needs_review"
+            errors = _apply_req(db, rctx, n)
+            if errors:
+                _review(db, row_id, errors, "")
+                return "needs_review"
+            db.execute("UPDATE intake_rows SET status='accepted', reason='ผ่านกฎยอมรับอัตโนมัติ (ใบเบิก)', decided_at=datetime('now','localtime') WHERE id=?", (row_id,))
+            return "accepted"
         hard, soft, ctx = evaluate(db, n, now, secret, row["external_id"])
         norm_sub = ctx["sub"].strftime("%Y-%m-%d %H:%M:%S") if "sub" in ctx else None
         db.execute("UPDATE intake_rows SET employee_id=?, cabinet_code=?, submitted_at=? WHERE id=?", (n["employee_id"][:20], n["cabinet_code"][:20], norm_sub, row_id))
@@ -259,6 +317,15 @@ def decide_accept(db, row_id: int, user, reason: str, secret: str) -> list[str]:
         if row is None:
             return ["แถวนี้ตัดสินไปแล้วหรือไม่ต้องตัดสิน"]
         n = normalize(db, json.loads(row["payload"]))
+        if n["req_no"]:
+            hard, soft, rctx = evaluate_req(db, n, secret)
+            if hard:
+                return ["ยอมรับไม่ได้ เพราะข้อมูลไม่ครบ/ผิดโครงสร้าง: " + "; ".join(hard)[:200]]
+            errors = _apply_req(db, rctx, n)
+            if errors:
+                return errors
+            db.execute("UPDATE intake_rows SET status='accepted', reason=?, decided_by=?, decided_at=datetime('now','localtime') WHERE id=?", (f"เจ้าหน้าที่ยอมรับ: {reason}"[:500], user["id"], row_id))
+            return []
         hard, soft, ctx = evaluate(db, n, datetime.now(), secret, row["external_id"])
         if hard:
             return ["ยอมรับไม่ได้ เพราะข้อมูลไม่ครบ/ผิดโครงสร้าง: " + "; ".join(hard)[:200]]

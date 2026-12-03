@@ -113,7 +113,15 @@ def slip(rid):
     url = f"{base}/slip/{rid}?t={request.values.get('t', '')}"
     buf = io.BytesIO()
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
-    return render_template("slip.html", r=r, lines=requisitions.lines(db, rid), t=request.values.get("t", ""), svg=buf.getvalue().decode("utf-8").split("?>", 1)[-1],
+    forms_svg = ""
+    tpl = appsettings.get(db, "forms_req_prefill_url")
+    if tpl:                                                      # QR ไป Microsoft Forms ฟอร์มที่ 2 สำหรับผู้ที่ไม่มีบัญชีระบบ (เติมเลขที่ใบเบิก+รหัสให้แล้ว)
+        from urllib.parse import quote
+        furl = tpl.replace("{REQ}", quote(r["number"], safe="")).replace("{TOKEN}", quote(requisitions.slip_token(current_app.config["SECRET_KEY"], r["id"], r["number"]), safe=""))
+        fb = io.BytesIO()
+        qrcode.make(furl, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(fb)
+        forms_svg = fb.getvalue().decode("utf-8").split("?>", 1)[-1]
+    return render_template("slip.html", r=r, lines=requisitions.lines(db, rid), t=request.values.get("t", ""), svg=buf.getvalue().decode("utf-8").split("?>", 1)[-1], forms_svg=forms_svg,
                            can_receive=can(g.user, "req.confirm") and r["status"] == "issued" and not r["received_at"] and requisitions.can_confirm_restock(r, g.user),
                            howto=appsettings.get(db, "withdraw_howto"))
 

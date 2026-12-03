@@ -211,9 +211,11 @@ def ensure_schema(con) -> None:
     if "email" not in cols:
         con.execute("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''")
     rcols = {r[1] for r in con.execute("PRAGMA table_info(requisitions)")}
-    for col, ddl in (("prepared_at", "TEXT"), ("prepared_by", "INTEGER REFERENCES users(id)"), ("received_at", "TEXT"), ("received_by", "INTEGER REFERENCES users(id)")):
+    for col, ddl in (("prepared_at", "TEXT"), ("prepared_by", "INTEGER REFERENCES users(id)"), ("received_at", "TEXT"), ("received_by", "INTEGER REFERENCES users(id)"), ("received_emp", "TEXT"), ("confirmed_emp", "TEXT")):
         if col not in rcols:
             con.execute(f"ALTER TABLE requisitions ADD COLUMN {col} {ddl}")
+    if "requisition_id" not in {r[1] for r in con.execute("PRAGMA table_info(intake_rows)")}:
+        con.execute("ALTER TABLE intake_rows ADD COLUMN requisition_id INTEGER REFERENCES requisitions(id)")
     if "email" not in {r[1] for r in con.execute("PRAGMA table_info(inspectors)")}:
         con.execute("ALTER TABLE inspectors ADD COLUMN email TEXT NOT NULL DEFAULT ''")
     if "qr_epoch" not in {r[1] for r in con.execute("PRAGMA table_info(cabinets)")}:

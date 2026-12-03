@@ -199,6 +199,28 @@ def receive(db, rid: int, actor) -> list[str]:
     return []
 
 
+def receive_external(db, rid: int, employee_id: str, name: str) -> list[str]:
+    """ยืนยันรับของโดยผู้ตรวจที่ไม่มีบัญชีระบบ (ผ่าน Microsoft Forms) — บันทึกรหัส/ชื่อพนักงานแทนผู้ใช้"""
+    with txn(db):
+        r = get(db, rid)
+        if r is None or r["status"] != "issued":
+            return ["ใบเบิกนี้ยังไม่ได้เตรียมของหรือปิดไปแล้ว"]
+        if r["received_at"]:
+            return ["ใบเบิกนี้ยืนยันรับของไปแล้ว"]
+        db.execute("UPDATE requisitions SET received_at=datetime('now','localtime'), received_emp=? WHERE id=?", (f"{employee_id} {name}".strip()[:120], rid))
+        notify.push(db, notify.roles(db, "storekeeper"), f"{name or employee_id} ยืนยันรับของตามบิล {r['number']} แล้ว (Forms)", f"/requisitions/{rid}", f"req-received-{rid}")
+    return []
+
+
+def confirm_external(db, rid: int, employee_id: str, name: str, accept_partial: bool = False) -> list[str]:
+    with txn(db):
+        errors = confirm_restock(db, rid, None, accept_partial)
+        if errors:
+            return errors
+        db.execute("UPDATE requisitions SET confirmed_emp=? WHERE id=?", (f"{employee_id} {name}".strip()[:120], rid))
+    return []
+
+
 def pending_refill(db, cabinet_id: int):
     """ใบเบิกของตู้ที่ส่วนกลางเตรียมของแล้วและรอผู้ตรวจ/SV กดยืนยันเติมที่ตู้"""
     return db.execute("SELECT r.* FROM requisitions r WHERE r.cabinet_id=? AND r.status='issued' ORDER BY r.id", (cabinet_id,)).fetchall()
