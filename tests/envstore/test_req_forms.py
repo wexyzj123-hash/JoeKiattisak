@@ -104,3 +104,12 @@ def test_settings_validate_forms2_link_and_slip_shows_second_qr(app, db, issued)
     tok = requisitions.slip_token(c.application.config["SECRET_KEY"], r["id"], r["number"])
     html = c.get(f"/slip/{r['id']}?t={tok}").get_data(as_text=True)
     assert "ยืนยันผ่าน Forms" in html and html.count("<svg") == 2
+
+
+def test_status_label_shows_received_waiting_refill_and_who(app, db, issued):
+    c = login(app, "admin")
+    assert "รอรับ-เติม" in c.get(f"/requisitions/{issued['rid']}").get_data(as_text=True)
+    assert _ingest(db, _row(db, issued["rid"]))[0] == "accepted"
+    html = c.get(f"/requisitions/{issued['rid']}").get_data(as_text=True)
+    assert "รับของแล้ว รอเติมที่ตู้" in html and "EMP123" in html and "รอรับ-เติม" not in html
+    assert "รับของแล้ว รอเติมที่ตู้" in c.get("/requisitions").get_data(as_text=True)

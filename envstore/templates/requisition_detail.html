@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}{{ r['number'] }}{% endblock %}
 {% block body %}
-<h1>{{ r['number'] }} <span class="st st-{{ {'open': 'warn', 'issued': 'ok', 'confirmed': 'ok', 'cancelled': 'gray'}[r['status']] }}">{{ status_th[r['status']] }}</span></h1>
+<h1>{{ r['number'] }} <span class="st st-{{ {'open': 'warn', 'issued': 'ok', 'confirmed': 'ok', 'cancelled': 'gray'}[r['status']] }}">{{ 'รับของแล้ว รอเติมที่ตู้' if r['status'] == 'issued' and r['received_at'] else status_th[r['status']] }}</span></h1>
 <p class="muted">ตู้ {{ r['code'] }} {{ r['cab_name'] }} · สร้างอัตโนมัติเมื่อ {{ r['created_at']|th_datetime }}{% if r['pickup_at'] %} · <strong>นัดรับอุปกรณ์ {{ r['pickup_at']|th_datetime }}</strong>{% endif %} · <a href="/inspections/{{ r['inspection_id'] }}">ผลตรวจต้นทาง</a>{% if r['status'] in ('issued', 'confirmed') %} · <a href="/slip/{{ r['id'] }}?t={{ slip_t }}" target="_blank" rel="noopener">บิลจ่ายของ (QR)</a>{% endif %}</p>
 <div class="card"><strong>วิธีเบิกของ:</strong> {{ howto }}</div>
 {% if can_manage and r['status'] == 'open' %}
@@ -15,6 +15,6 @@
 <div class="card table-wrap"><table><tr><th>รายการที่ต้องเบิก</th><th>จำนวนที่ขอ</th><th>เตรียมให้แล้ว</th><th>เหตุผล</th></tr>
 {% for l in lines %}<tr><td>{{ l['name_th'] }}</td><td>{{ l['qty_needed']|qty }} {{ l['unit'] }}</td><td>{{ l['qty_issued']|qty }}</td><td>{{ l['reason'] }}</td></tr>{% endfor %}</table></div>
 {% endif %}
-{% if r['received_at'] %}<p>✔ ยืนยันรับของแล้วเมื่อ {{ r['received_at']|th_datetime }}</p>{% endif %}
+{% if r['received_at'] %}<p>✔ ยืนยันรับของแล้วเมื่อ {{ r['received_at']|th_datetime }}{% if r['received_emp'] %} โดย {{ r['received_emp'] }} (Forms){% endif %}</p>{% endif %}
 {% if can_confirm and r['status'] == 'issued' %}<form method="post" action="/requisitions/{{ r['id'] }}/confirm"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label><input type="checkbox" name="accept_partial" value="1"> รับทราบว่ายังเตรียมของไม่ครบ (ใช้เมื่อยืนยันทั้งที่ยังค้าง)</label><button type="submit">ยืนยันว่าเติมของที่ตู้เรียบร้อยแล้ว</button></form>{% endif %}
 {% endblock %}
