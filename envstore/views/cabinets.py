@@ -124,13 +124,23 @@ def forms_qr_sheet():
         flash("ยังไม่ได้ตั้งลิงก์ Microsoft Forms ที่เติมค่าล่วงหน้า (ตั้งที่ ตั้งค่าระบบ)")
         return redirect("/admin/settings")
     period = cabinets.period_of(date.today())
-    out = []
+    sand_tpl = appsettings.get(db, "forms_sand_prefill_url")
+    out, skipped = [], []
     for cab in db.execute("SELECT * FROM cabinets WHERE active=1 ORDER BY code"):
+        if cab["kind"] == "sandbin":                              # ถังทรายใช้ฟอร์มแยก (มีเฉพาะกระสอบทราย)
+            if not sand_tpl:
+                skipped.append(cab["code"])
+                continue
+            use = sand_tpl
+        else:
+            use = tpl
         token = cabinets.current_token(db, current_app.config["SECRET_KEY"], cab)
-        url = tpl.replace("{CAB}", quote(cab["code"], safe="")).replace("{TOKEN}", quote(token, safe=""))
+        url = use.replace("{CAB}", quote(cab["code"], safe="")).replace("{TOKEN}", quote(token, safe=""))
         buf = io.BytesIO()
         qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10).save(buf)
         out.append({"cab": cab, "svg": buf.getvalue().decode("utf-8").split("?>", 1)[-1], "url": url})
+    if skipped:
+        flash("ข้ามถังทราย " + ", ".join(skipped) + " — ยังไม่ได้ตั้งลิงก์ฟอร์มตรวจถังทราย (ตั้งที่ ตั้งค่าระบบ)")
     return render_template("cabinet_qr_sheet.html", rows=out, period=period, forms=True, permanent=cabinets.qr_permanent(db))
 
 

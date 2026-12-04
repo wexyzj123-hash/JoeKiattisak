@@ -107,3 +107,22 @@ def test_confirm_dialogs_never_embed_item_names(app, db):
     c.post("/admin/items", data={"_csrf": csrf(c), "code": "XS-1", "name_th": "a'); alert(1);//", "unit": "ชิ้น", "max_qty": "5", "consumable": "1"})
     html = c.get("/admin/items").get_data(as_text=True)
     assert "confirm('ลบรายการนี้" in html and "alert(1)" not in html.split("confirm(")[1].split(")")[0]
+
+
+def test_sandbin_intake_row_with_single_question_and_own_forms_qr(app, db):
+    from datetime import datetime
+    from envstore import appsettings, intake
+    cid, _ = cabinets.create(db, "SB-05", "ถังทราย", "1", "ผลิต 1", kind="sandbin", sand_qty="20")
+    cab = db.execute("SELECT * FROM cabinets WHERE id=?", (cid,)).fetchone()
+    sec = app.config["SECRET_KEY"]
+    sand = cabinets.standard(db, cid)[0]["name_th"]
+    n = intake.normalize(db, {"รหัสพนักงาน": "E1", "ตู้ที่ตรวจ": "SB-05", "รหัสยืนยันจาก QR": cabinets.current_token(db, sec, cab), sand: "15"})
+    hard, soft, ctx = intake.evaluate(db, n, datetime.now(), sec)
+    assert hard == []                                                  # ไม่ต้องมีคำถามของอุปกรณ์ตู้อื่น
+    c = login(app, "admin")
+    form = {"_csrf": csrf(c), "inspection_due_day": "5", "count_due_day": "25"}
+    c.post("/admin/settings", data={**form, "forms_prefill_url": "https://forms.office.com/r/a?x={CAB}&y={TOKEN}",
+                                    "forms_sand_prefill_url": "https://forms.office.com/r/SAND?x={CAB}&y={TOKEN}"})
+    html = c.get("/admin/cabinets/forms-qr-sheet").get_data(as_text=True)
+    assert "r/SAND?x=SB-05" in html and "r/a?x=SB-05" not in html
+    assert appsettings.get(db, "forms_sand_prefill_url").startswith("https://forms.office.com/r/SAND")

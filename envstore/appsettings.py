@@ -4,7 +4,7 @@ from __future__ import annotations
 DEFAULT_HOWTO = ("วิธีเบิกของ: 1) รอแจ้งเตือน/อีเมลว่าส่วนกลางเตรียมของแล้ว 2) มารับของตามวัน-เวลาที่นัดที่สโตร์กลางแผนกสิ่งแวดล้อม "
                  "3) สแกน QR บนบิลจ่ายของและกด «ยืนยันรับของ» 4) นำของไปเติมที่ตู้ แล้วสแกน QR ที่ตู้และกด «ยืนยันเติมของแล้ว»")
 DEFAULTS = {"inspection_due_day": "5", "count_due_day": "25", "issue_due_day": "10", "issue_notice_days": "2", "public_url": "", "audit_pct": "10",
-            "forms_prefill_url": "", "forms_req_prefill_url": "", "qr_mode": "permanent", "withdraw_howto": DEFAULT_HOWTO}
+            "forms_prefill_url": "", "forms_req_prefill_url": "", "forms_sand_prefill_url": "", "qr_mode": "permanent", "withdraw_howto": DEFAULT_HOWTO}
 
 
 def get(db, key: str) -> str:
@@ -52,7 +52,7 @@ def validate_and_save(db, form) -> list[str]:
             errors.append("สัดส่วนสุ่มตรวจหน้างานต้องเป็นเลข 0-100 (%)")
         else:
             clean["audit_pct"] = str(n)
-    for key, needs in (("forms_prefill_url", ("{CAB}", "{TOKEN}")), ("forms_req_prefill_url", ("{REQ}", "{TOKEN}"))):
+    for key, needs in (("forms_prefill_url", ("{CAB}", "{TOKEN}")), ("forms_req_prefill_url", ("{REQ}", "{TOKEN}")), ("forms_sand_prefill_url", ("{CAB}", "{TOKEN}"))):
         if key in form:
             fu = (form.get(key) or "").strip()
             if fu:
