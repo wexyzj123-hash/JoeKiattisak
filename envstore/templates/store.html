@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block title %}ยอดคงเหลือสโตร์กลาง · Environment Store{% endblock %}
+{% block body %}
+<h1>สโตร์กลาง — ยอดคงเหลือเทียบ Min/Max</h1>
+<p class="muted">ขีดน้ำเงิน = Min · ปลายแถบ = Max · สีแดง/ข้อความ «ถึง Min / ต่ำกว่า Min / หมด» = ต้องขอราคาเพื่อสั่งซื้อ</p>
+<div class="card table-wrap"><table>
+  <tr><th>#</th><th>รายการ</th><th>หน่วย</th><th>Min</th><th>Max</th><th>คงเหลือ</th><th>แถบ</th><th>สถานะ</th></tr>
+  {% for r in rows %}{% set it = r.item %}<tr>
+    <td>{{ loop.index }}</td><td><a href="/store/items/{{ it['id'] }}">{{ it['name_th'] }}</a></td><td>{{ it['unit'] }}</td>
+    <td>{% if it['min_qty'] is none %}- <small class="muted">(ถือเป็น 0)</small>{% else %}{{ it['min_qty']|qty }}{% endif %}</td>
+    <td>{{ it['max_qty']|qty }}</td><td><strong>{{ r.balance|qty }}</strong></td>
+    <td><div class="bar" role="img" aria-label="คงเหลือ {{ r.balance }} จาก Max {{ it['max_qty'] }} (Min {{ r.min }})"><i class="{{ 'low' if r.bar.low }}" style="width:{{ r.bar.pct }}%"></i><u style="left:{{ r.bar.min_pct }}%"></u></div></td>
+    <td><span class="st st-{{ r.status|st_class }}">{{ r.status }}</span></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% block title %}เชื่อม Microsoft 365{% endblock %}
+{% block body %}
+<h1>เชื่อม Microsoft 365 (ดึงผลตรวจจาก Forms อัตโนมัติ)</h1>
+<p class="muted">ค่าเหล่านี้ได้จากฝ่าย IT (ดูคู่มือ docs/manual/envstore-m365-setup.md) · Client Secret เป็นแบบเขียนอย่างเดียว: เก็บแบบเข้ารหัส ไม่แสดงกลับ ไม่เขียนลง log · ไฟร์วอลล์ต้องเปิดขาออก HTTPS ไป login.microsoftonline.com และ graph.microsoft.com เท่านั้น</p>
+<form method="post" action="/admin/m365"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><div class="card">
+<label>Tenant ID (หรือโดเมน) <input name="tenant_id" value="{{ c.tenant_id }}" maxlength="100"></label>
+<label>Client ID (Application ID) <input name="client_id" value="{{ c.client_id }}" maxlength="36"></label>
+<label>Client Secret {% if c.secret_set %}<span class="st st-ok">ตั้งแล้ว</span>{% else %}<span class="st st-gray">ยังไม่ตั้ง</span>{% endif %} <input name="client_secret" type="password" autocomplete="new-password" placeholder="เว้นว่าง = คงค่าเดิม" maxlength="300"></label>
+<label><input type="checkbox" name="clear_secret" value="1"> ลบ Client Secret ที่ตั้งไว้</label>
+<label>Site ID (SharePoint) <input name="site_id" value="{{ c.site_id }}" maxlength="300"></label>
+<label>List ID (รายการที่ Power Automate เขียนคำตอบลงไป) <input name="list_id" value="{{ c.list_id }}" maxlength="36"></label>
+<label><input type="checkbox" name="enabled" value="1"{{ ' checked' if c.enabled }}> เปิดดึงอัตโนมัติทุก ~5 นาที</label>
+<button type="submit">บันทึก</button></div></form>
+<form method="post" action="/admin/m365/test"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">ทดสอบขอ token</button></form>
+{% endblock %}

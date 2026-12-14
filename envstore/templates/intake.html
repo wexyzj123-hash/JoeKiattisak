@@ -1,0 +1,36 @@
+{% extends "layout.html" %}
+{% block title %}ผลตรวจจาก Microsoft Forms{% endblock %}
+{% block body %}
+<h1>ผลตรวจจาก Microsoft Forms (ตารางพัก)</h1>
+<p class="muted">ทุกแถวที่ส่งมาจาก Forms เข้าที่นี่ก่อนเสมอ — ผ่านกฎจึงยอมรับอัตโนมัติ ไม่ผ่านจะค้างให้ตัดสิน (ไม่หายเงียบ) · ผลตรวจจาก Forms ไม่ตัดสต็อก</p>
+<div class="kpis">
+  <div class="kpi kpi-warn"><span class="kpi-n">{{ counts.get('needs_review', 0) }}</span><span class="kpi-l">รอตัดสิน</span></div>
+  <div class="kpi"><span class="kpi-n">{{ counts.get('pending', 0) }}</span><span class="kpi-l">รอประมวลผล</span></div>
+  <div class="kpi"><span class="kpi-n">{{ counts.get('accepted', 0) }}</span><span class="kpi-l">ยอมรับแล้ว</span></div>
+  <div class="kpi"><span class="kpi-n">{{ counts.get('rejected', 0) }}</span><span class="kpi-l">ปฏิเสธ</span></div>
+  <div class="kpi"><span class="kpi-n">{{ audits|length }}</span><span class="kpi-l">รอสุ่มตรวจหน้างาน</span></div>
+</div>
+{% if stale %}<div class="flash">⚠ ไม่มีการดึงสำเร็จจาก Microsoft 365 มานานกว่า 6 ชั่วโมง — ตรวจสอบโฟลว์ Power Automate/การเชื่อมต่อ หรือใช้ทางสำรอง (นำเข้า Excel)</div>{% endif %}
+<div class="card"><h2>การเชื่อมต่อ Microsoft 365</h2>
+<p>{% if cfg.configured and cfg.enabled %}<span class="st st-ok">เปิดใช้งาน — ดึงอัตโนมัติทุก ~5 นาที</span>{% elif cfg.configured %}<span class="st st-warn">ตั้งค่าครบแต่ปิดอยู่</span>{% else %}<span class="st st-gray">ยังไม่ได้ตั้งค่า</span> (ผู้ดูแลตั้งที่ เชื่อม Microsoft 365){% endif %}</p>
+<form method="post" action="/intake/pull"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">ดึงทันที</button></form>
+<form method="post" action="/intake/upload" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>ทางสำรอง: นำเข้าไฟล์ Excel (.xlsx) หรือ CSV จาก Forms/SharePoint (ไม่เกิน 2 MB / 2,000 แถว) <input type="file" name="file" accept=".xlsx,.csv" required></label><button type="submit">นำเข้า</button></form>
+<p><a href="/intake/sharepoint-list-template.csv">CSV แม่แบบสร้างรายการ SharePoint/Lists</a> · <a href="/intake/sharepoint-columns.csv">คอลัมน์ SharePoint</a> · <a href="/intake/powerautomate-mapping.csv">ตารางจับคู่ Forms→SharePoint (Power Automate)</a> · <a href="/intake/powerautomate-flow.json">นิยามโฟลว์อ้างอิง (.json)</a></p>
+<table><tr><th>เริ่ม</th><th>ที่มา</th><th>สถานะ</th><th>อ่าน</th><th>ใหม่</th><th>ยอมรับ</th><th>ค้าง</th><th>ข้อผิดพลาด</th></tr>
+{% for r in runs %}<tr><td>{{ r['started_at']|th_datetime }}</td><td>{{ r['source'] }}</td><td><span class="st st-{{ 'ok' if r['status'] == 'ok' else ('bad' if r['status'] == 'error' else 'gray') }}">{{ r['status'] }}</span></td><td>{{ r['fetched'] }}</td><td>{{ r['new_rows'] }}</td><td>{{ r['accepted'] }}</td><td>{{ r['review'] }}</td><td>{{ r['error'] }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">ยังไม่เคยดึง</td></tr>{% endfor %}</table></div>
+<p>แสดง: {% for k, v in [('needs_review', 'รอตัดสิน'), ('pending', 'รอประมวลผล'), ('accepted', 'ยอมรับแล้ว'), ('rejected', 'ปฏิเสธ'), ('all', 'ทั้งหมด')] %}<a href="/intake?status={{ k }}"{{ ' aria-current="page"'|safe if k == status }}>{{ v }}</a> · {% endfor %}</p>
+<div class="card table-wrap"><table><tr><th>รับเมื่อ</th><th>ที่มา</th><th>รหัสพนักงาน</th><th>ตู้</th><th>สถานะ</th><th>เหตุผล</th><th>ตัดสิน</th></tr>
+{% for r in rows %}<tr><td>{{ r['received_at']|th_datetime }}</td><td>{{ r['source'] }}</td><td>{{ r['employee_id'] }}</td><td>{{ r['cabinet_code'] }}</td>
+<td><span class="st st-{{ {'accepted': 'ok', 'needs_review': 'warn', 'rejected': 'bad', 'pending': 'gray'}[r['status']] }}">{{ {'accepted': 'ยอมรับแล้ว', 'needs_review': 'รอตัดสิน', 'rejected': 'ปฏิเสธ', 'pending': 'รอประมวลผล'}[r['status']] }}</span></td>
+<td>{{ r['reason'] }} <a href="/intake/{{ r['id'] }}">ดูข้อมูลดิบ</a>{% if r['inspection_id'] %} · <a href="/inspections/{{ r['inspection_id'] }}">ผลตรวจ</a>{% endif %}</td>
+<td>{% if r['status'] == 'needs_review' %}<form method="post" action="/intake/{{ r['id'] }}/accept" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input name="reason" placeholder="เหตุผล" maxlength="300" aria-label="เหตุผล" required><button type="submit">ยอมรับ</button></form>
+<form method="post" action="/intake/{{ r['id'] }}/reject" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input name="reason" placeholder="เหตุผล" maxlength="300" aria-label="เหตุผลที่ปฏิเสธ" required><button type="submit">ปฏิเสธ</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">ไม่มีแถว</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>รอสุ่มตรวจหน้างาน</h2><p class="muted">ผลตรวจที่ยอมรับจาก Forms ถูกสุ่ม (ตามสัดส่วนที่ตั้ง) และทุกแถวที่ยอมรับด้วยมือ — ให้สิ่งแวดล้อมไปตรวจตู้จริงเทียบกับที่รายงาน แล้วบันทึกผล</p>
+<table><tr><th>ตู้</th><th>งวด</th><th>ผู้ตรวจ</th><th>ผลตรวจ</th><th>บันทึกผลสุ่มตรวจ</th></tr>
+{% for a in audits %}<tr><td>{{ a['code'] }}</td><td>{{ a['period'] }}</td><td>{{ a['inspector_name'] }} ({{ a['employee_id'] }})</td><td><a href="/inspections/{{ a['id'] }}">ดู</a></td>
+<td><form method="post" action="/inspections/{{ a['id'] }}/audit"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input name="result" maxlength="300" placeholder="ผลที่พบหน้างาน" aria-label="ผลสุ่มตรวจ" required><button type="submit">บันทึก</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="muted">ไม่มีรายการรอสุ่มตรวจ</td></tr>{% endfor %}</table></div>
+{% endblock %}

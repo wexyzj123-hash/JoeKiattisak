@@ -1,0 +1,29 @@
+{% extends "layout.html" %}
+{% block title %}รายการอุปกรณ์ · Environment Store{% endblock %}
+{% block body %}
+<h1>รายการอุปกรณ์</h1>
+<p class="muted">Min เว้นว่างหรือ «-» = ถือเป็น 0 (ขอราคาเมื่อหมด) · Max = ระดับที่ต้องการเติมให้เต็ม · ปิดใช้งานแทนการลบ (ประวัติยังอยู่)</p>
+<div class="card table-wrap"><table>
+  <tr><th>รหัส</th><th>รายการ</th><th>หน่วย</th><th>Min</th><th>Max</th><th>ข้อกำหนด</th><th>ของสิ้นเปลือง</th><th>ใช้งาน</th><th>ลำดับ</th><th></th></tr>
+  {% for r in rows %}<tr><form method="post" action="/admin/items/{{ r['id'] }}">
+    <td><input name="code" value="{{ r['code'] }}" size="7" aria-label="รหัส" required></td>
+    <td><input name="name_th" value="{{ r['name_th'] }}" aria-label="ชื่อรายการ" required></td>
+    <td><input name="unit" value="{{ r['unit'] }}" size="6" aria-label="หน่วย" required></td>
+    <td><input name="min_qty" value="{{ r['min_qty'] if r['min_qty'] is not none else '' }}" size="5" inputmode="numeric" placeholder="-" aria-label="Min"></td>
+    <td><input name="max_qty" value="{{ r['max_qty'] }}" size="5" inputmode="numeric" aria-label="Max" required></td>
+    <td><input name="spec" value="{{ r['spec'] }}" aria-label="ข้อกำหนด"></td>
+    <td><input type="checkbox" name="consumable" value="1" aria-label="ของสิ้นเปลือง"{{ ' checked' if r['consumable'] }}></td>
+    <td><input type="checkbox" name="active" value="1" aria-label="ใช้งาน"{{ ' checked' if r['active'] }}></td>
+    <td><input name="sort" value="{{ r['sort'] }}" size="3" inputmode="numeric" aria-label="ลำดับ"></td>
+    <td><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">บันทึก</button> <button type="submit" class="link-danger" formaction="/admin/items/{{ r['id'] }}/delete" formnovalidate onclick="return confirm('ลบรายการนี้ ? ถ้ามีประวัติจะปิดใช้งานแทนการลบ')">ลบ</button></td></form></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>เพิ่มรายการ</h2>
+<form method="post" action="/admin/items">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>รหัส <input name="code" required></label> <label>ชื่อรายการ <input name="name_th" required></label>
+  <label>หน่วย <input name="unit" required></label> <label>Min <input name="min_qty" inputmode="numeric" placeholder="-"></label>
+  <label>Max <input name="max_qty" inputmode="numeric" required></label> <label>ข้อกำหนด <input name="spec"></label>
+  <label><input type="checkbox" name="consumable" value="1" checked> ของสิ้นเปลือง</label>
+  <button type="submit">เพิ่ม</button>
+</form></div>
+{% endblock %}

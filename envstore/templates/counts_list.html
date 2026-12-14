@@ -1,0 +1,8 @@
+{% extends "layout.html" %}
+{% block title %}ประวัติการนับสต็อก{% endblock %}
+{% block body %}
+<h1>ประวัติการนับสต็อก</h1>
+<div class="card table-wrap"><table><tr><th>วันที่นับ</th><th>ผู้บันทึก</th><th>รายการที่นับ</th><th>ปรับยอด</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r['count_date']|th_date }}</td><td>{{ r['user_name'] or '' }}</td><td>{{ r['n_lines'] }}</td><td>{{ r['n_diff'] }}</td><td><a href="/store/counts/{{ r['id'] }}">ดู</a></td></tr>
+{% else %}<tr><td colspan="5" class="muted">ยังไม่เคยนับ</td></tr>{% endfor %}</table></div>
+{% endblock %}

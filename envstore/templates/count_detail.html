@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}ผลการนับสต็อก{% endblock %}
+{% block body %}
+<h1>ผลการนับสต็อก {{ c['count_date']|th_date }}</h1><p class="muted">ผู้บันทึก: {{ c['user_name'] or '' }}</p>
+<div class="card table-wrap"><table><tr><th>รายการ</th><th>ยอดในระบบ</th><th>นับได้</th><th>ส่วนต่าง</th><th>เหตุผล</th></tr>
+{% for l in lines %}<tr><td>{{ l['name_th'] }}</td><td>{{ l['system_qty']|qty }}</td><td>{{ l['counted_qty']|qty }}</td>
+<td>{{ '%+d'|format(l['counted_qty'] - l['system_qty']) }}</td><td>{{ l['reason'] or '' }}</td></tr>{% endfor %}</table></div>
+<p><a href="/store/counts">← ประวัติการนับ</a></p>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "layout.html" %}
+{% block title %}แถวนำเข้า #{{ row['id'] }}{% endblock %}
+{% block body %}
+<h1>แถวนำเข้า #{{ row['id'] }}</h1><p class="muted">{{ row['external_id'] }} · {{ row['source'] }} · {{ row['received_at']|th_datetime }} · {{ row['status'] }}</p>
+<div class="card"><pre style="white-space:pre-wrap;word-break:break-word">{{ payload }}</pre></div><p><a href="/intake">← ตารางพัก</a></p>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+{% block title %}{{ 'รับเข้า' if kind == 'receive' else 'จ่ายออก' }} · Environment Store{% endblock %}
+{% block body %}
+<h1>{{ 'รับเข้าสโตร์' if kind == 'receive' else 'จ่ายออกจากสโตร์' }}</h1>
+{% if kind == 'receive' and open_rfq %}<div class="card"><strong>รายการที่มีใบขอราคาค้างรับอยู่:</strong> ถ้าของมาตามใบขอราคา ให้รับที่หน้าใบขอราคาเพื่อให้ยอดค้างลดลงอัตโนมัติ —
+{% for iid, lst in open_rfq.items() %}{% for rid, num in lst %}<a href="/rfq/{{ rid }}">{{ num }}</a> {% endfor %}{% endfor %}</div>{% endif %}
+<div class="card"><form method="post" action="/store/{{ kind }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>รายการ <select name="item_id" required>{% for it in items %}<option value="{{ it['id'] }}">{{ it['name_th'] }} (คงเหลือ {{ (bals.get(it['id'], 0))|qty }} {{ it['unit'] }})</option>{% endfor %}</select></label>
+  <label>จำนวน <input name="qty" inputmode="numeric" required></label>
+  {% if kind == 'issue' %}
+  <label>หน่วยงานผู้รับ <select name="unit" id="to-unit" {{ 'required' if units }}>{% if units %}<option value="">— เลือกหน่วยงาน —</option>{% for u in units %}<option value="{{ u }}">{{ u }}</option>{% endfor %}{% else %}<option value="">(ยังไม่มีหน่วยงานในระบบ)</option>{% endif %}</select></label>
+  <label>ผู้รับ (พนักงานในทะเบียน — ไม่ระบุได้) <select name="employee_id" id="to-emp"><option value="">— ไม่ระบุคน —</option>{% for p in people %}<option value="{{ p['employee_id'] }}" data-unit="{{ p['unit'] }}">{{ p['employee_id'] }} — {{ p['name'] }}{% if p['unit'] %} ({{ p['unit'] }}){% endif %}</option>{% endfor %}</select></label>
+  {% if not people %}<p class="muted">ยังไม่มีรายชื่อในทะเบียน — เพิ่มที่เมนู «ทะเบียนผู้มีสิทธิ์ตรวจ»</p>{% endif %}
+  <script>(function(){var u=document.getElementById('to-unit'),e=document.getElementById('to-emp');if(!u||!e)return;function f(){var v=u.value;[].forEach.call(e.options,function(o){if(!o.value)return;var ok=!v||!o.dataset.unit||o.dataset.unit===v;o.hidden=!ok;o.disabled=!ok;});if(e.selectedOptions[0]&&e.selectedOptions[0].disabled)e.value='';}u.addEventListener('change',f);f();})();</script>
+  {% endif %}
+  <label>หมายเหตุ <input name="note" maxlength="300"></label>
+  <button type="submit">{{ 'บันทึกรับเข้า' if kind == 'receive' else 'บันทึกจ่ายออก' }}</button>
+</form></div>
+{% endblock %}

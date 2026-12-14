@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}การแจ้งเตือน{% endblock %}
+{% block body %}
+<h1>การแจ้งเตือน</h1>
+<form method="post" action="/notifications/read"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">ทำเครื่องหมายอ่านทั้งหมด</button></form>
+<div class="card table-wrap"><table><tr><th>เมื่อ</th><th>เรื่อง</th><th></th></tr>
+{% for n in rows %}<tr><td>{{ n['created_at']|th_datetime }}</td><td>{% if not n['read_at'] %}<strong>{{ n['title'] }}</strong>{% else %}{{ n['title'] }}{% endif %}</td><td>{% if n['link'] %}<a href="/notifications/{{ n['id'] }}/go">เปิด</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">ไม่มีการแจ้งเตือน</td></tr>{% endfor %}</table></div>
+{% endblock %}

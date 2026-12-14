@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block title %}นับสต็อก · Environment Store{% endblock %}
+{% block body %}
+<h1>นับสต็อกประจำเดือน</h1>
+<p class="muted">กรอกจำนวนที่นับได้จริง (เว้นว่าง = ไม่ได้นับครั้งนี้) · ถ้าไม่ตรงกับยอดในระบบ ต้องระบุเหตุผล ระบบจะบันทึกเป็นรายการปรับยอด <a href="/store/counts">ดูประวัติการนับ</a></p>
+<form method="post" action="/store/count"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<div class="card table-wrap"><table>
+  <tr><th>รายการ</th><th>หน่วย</th><th>ยอดในระบบ</th><th>นับได้จริง</th><th>เหตุผล (ถ้าไม่ตรง)</th></tr>
+  {% for it in items %}<tr><td>{{ it['name_th'] }}</td><td>{{ it['unit'] }}</td><td>{{ (bals.get(it['id'], 0))|qty }}<input type="hidden" name="sys_{{ it['id'] }}" value="{{ bals.get(it['id'], 0) }}"></td>
+    <td><input name="counted_{{ it['id'] }}" value="{{ form.get('counted_' ~ it['id'], '') }}" inputmode="numeric" size="7" aria-label="นับได้ {{ it['name_th'] }}"></td>
+    <td><input name="reason_{{ it['id'] }}" value="{{ form.get('reason_' ~ it['id'], '') }}" maxlength="300" aria-label="เหตุผล {{ it['name_th'] }}"></td></tr>{% endfor %}
+</table></div>
+<button type="submit">บันทึกการนับ</button></form>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block title %}{{ r['number'] }} · รายการขอราคา{% endblock %}
+{% block body %}
+<h1>{{ r['number'] }} <span class="st st-{{ {'draft': 'gray', 'sent': 'warn', 'received': 'ok', 'closed': 'gray', 'cancelled': 'gray'}[r['status']] }}">{{ status_th[r['status']] }}</span></h1>
+<p class="muted">สร้างโดย {{ r['creator'] or '' }} · {{ r['created_at']|th_datetime }}{% if r['supplier'] %} · ถึง: {{ r['supplier'] }}{% endif %}{% if r['note'] %} · {{ r['note'] }}{% endif %}</p>
+{% set editable = r['status'] == 'draft' %}{% set receiving = r['status'] == 'sent' %}
+<form method="post" action="/rfq/{{ r['id'] }}/{{ 'lines' if editable else 'receive' }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if editable %}<button type="submit" hidden aria-hidden="true" tabindex="-1">บันทึก</button>{% endif %}
+<div class="card table-wrap"><table><tr><th>#</th><th>รายการ</th><th>ข้อกำหนด</th><th>ชนิด / ยี่ห้อที่ต้องการ</th><th>จำนวนที่ขอ</th><th>หน่วย</th><th>เหตุผล</th>{% if r['status'] != 'draft' %}<th>รับแล้ว</th>{% endif %}{% if receiving %}<th>รับครั้งนี้</th>{% endif %}{% if editable %}<th></th>{% endif %}</tr>
+{% for l in lines %}<tr>
+  <td>{{ loop.index }}<input type="hidden" name="line_id" value="{{ l['id'] }}"></td><td>{{ l['name_th'] }}</td>
+  <td>{% if editable %}<input name="spec_{{ l['id'] }}" value="{{ l['spec'] }}" maxlength="300" aria-label="ข้อกำหนด {{ l['name_th'] }}">{% else %}{{ l['spec'] }}{% endif %}</td>
+  <td>{% if editable %}<input name="brand_{{ l['id'] }}" value="{{ l['brand_wanted'] }}" maxlength="300" placeholder="ชนิด/ยี่ห้อ" aria-label="ชนิด/ยี่ห้อ {{ l['name_th'] }}">{% else %}{{ l['brand_wanted'] }}{% endif %}</td>
+  <td>{% if editable %}<input name="qty_{{ l['id'] }}" value="{{ l['qty'] }}" size="7" inputmode="numeric" aria-label="จำนวน {{ l['name_th'] }}">{% else %}{{ l['qty']|qty }}{% endif %}</td>
+  <td>{{ l['unit'] }}</td><td>{{ l['reason'] }}</td>
+  {% if r['status'] != 'draft' %}<td>{{ l['received_qty']|qty }}</td>{% endif %}
+  {% if receiving %}<td><input name="rcv_{{ l['id'] }}" size="7" inputmode="numeric" aria-label="รับ {{ l['name_th'] }}"></td>{% endif %}
+  {% if editable %}<td><button type="submit" name="remove" value="{{ l['id'] }}">ลบ</button></td>{% endif %}</tr>{% endfor %}</table></div>
+{% if editable %}<button type="submit">บันทึกการแก้ไข</button>{% endif %}
+{% if receiving %}<button type="submit">บันทึกรับของเข้าสโตร์</button>{% endif %}
+</form>
+{% if editable %}
+<div class="card"><h2>เพิ่มรายการเอง</h2><form method="post" action="/rfq/{{ r['id'] }}/lines"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <select name="add_item_id" aria-label="รายการ">{% for it in addable %}<option value="{{ it['id'] }}">{{ it['name_th'] }}</option>{% endfor %}</select>
+  <input name="add_qty" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวน"><button type="submit">เพิ่ม</button></form></div>
+<form method="post" action="/rfq/{{ r['id'] }}/send"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label>ส่งถึง Maker/ผู้ขาย <input name="supplier" maxlength="200"></label><button type="submit">ทำเครื่องหมาย «ส่งขอราคาแล้ว»</button></form>
+{% endif %}
+{% if editable %}<form method="post" action="/rfq/{{ r['id'] }}/delete" onsubmit="return confirm('ลบใบขอราคาฉบับร่างนี้ถาวร?')"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="btn-danger">ลบฉบับร่าง</button></form>{% endif %}
+<p>
+  <a href="/rfq/{{ r['id'] }}/export.xlsx">ส่งออก Excel</a> · <a href="/rfq/{{ r['id'] }}/print" target="_blank" rel="noopener">พิมพ์/บันทึก PDF</a>
+</p>
+{% if receiving %}<form method="post" action="/rfq/{{ r['id'] }}/close"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label>ปิดใบขอราคาทั้งที่รับไม่ครบ — เหตุผล <input name="reason" maxlength="300"></label><button type="submit">ปิดใบขอราคา</button></form>{% endif %}
+{% if r['status'] in ('draft', 'sent') %}<form method="post" action="/rfq/{{ r['id'] }}/cancel"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">ยกเลิกใบขอราคา</button></form>{% endif %}
+{% endblock %}

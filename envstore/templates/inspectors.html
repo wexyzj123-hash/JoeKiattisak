@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block title %}ทะเบียนผู้มีสิทธิ์ตรวจ{% endblock %}
+{% block body %}
+<h1>ทะเบียนผู้มีสิทธิ์ตรวจ</h1>
+<p><a href="/admin/inspectors/choices.txt">ดาวน์โหลดรายชื่อสำหรับตัวเลือกใน Microsoft Forms (รหัส — ชื่อ)</a></p>
+<p class="muted">ใช้ยืนยันตัวผู้กรอก Microsoft Forms แบบไม่ล็อกอิน — รหัสพนักงานที่ไม่อยู่ในทะเบียนจะไม่ถูกยอมรับอัตโนมัติ · หน่วยงานต้องตรงกับหน่วยงานของตู้ (เว้นว่าง = ไม่จำกัด)</p>
+<div class="card table-wrap"><table><tr><th>รหัสพนักงาน</th><th>ชื่อ</th><th>หน่วยงาน</th><th>อีเมล</th><th>สถานะ</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r['employee_id'] }}</td><td>{{ r['name'] }}</td><td>{{ r['unit'] }}</td><td>{{ r['email'] }}</td><td>{{ 'ใช้งาน' if r['active'] else 'ปิด' }}</td>
+<td><form method="post" action="/admin/inspectors/{{ r['id'] }}/toggle"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit">{{ 'ปิด' if r['active'] else 'เปิด' }}</button></form>{% if g.user['role'] == 'admin' %} <form method="post" action="/admin/inspectors/{{ r['id'] }}/delete" class="inline-form" onsubmit="return confirm('ลบ {{ r["employee_id"]|e }} ออกจากทะเบียน?')"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="link-danger">ลบ</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">ยังไม่มีรายชื่อ</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>เพิ่ม/แก้ไข</h2><form method="post" action="/admin/inspectors"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>รหัสพนักงาน <input name="employee_id" required maxlength="20"></label><label>ชื่อ-นามสกุล <input name="name" required maxlength="100"></label><label>หน่วยงาน <input name="unit" maxlength="100"></label><label>อีเมล (ไม่บังคับ — ใช้ส่งเตือนวันตรวจ/วันรับของ) <input name="email" type="email" maxlength="200"></label><button type="submit">บันทึก</button></form></div>
+<div class="card"><h2>นำเข้า CSV</h2><form method="post" action="/admin/inspectors/import" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>ไฟล์ CSV (UTF-8) หัวคอลัมน์ employee_id,name,unit <input type="file" name="file" accept=".csv" required></label><button type="submit">นำเข้า</button></form></div>
+{% endblock %}

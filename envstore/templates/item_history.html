@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block title %}{{ item['name_th'] }} · ประวัติ{% endblock %}
+{% block body %}
+<h1>{{ item['name_th'] }}</h1>
+<p>คงเหลือ <strong>{{ balance|qty }}</strong> {{ item['unit'] }} · Min {{ item['min_qty'] if item['min_qty'] is not none else '-' }} · Max {{ item['max_qty']|qty }} · <span class="st st-{{ status|st_class }}">{{ status }}</span></p>
+<div class="card table-wrap"><table>
+  <tr><th>วันเวลา</th><th>ประเภท</th><th>จำนวน</th><th>เหตุผล/ผู้รับ</th><th>หมายเหตุ</th><th>ผู้บันทึก</th></tr>
+  {% for m in moves %}<tr><td>{{ m['created_at']|th_datetime }}</td>
+    <td>{{ {'receipt': 'รับเข้า', 'issue': 'จ่ายออก', 'count_adjust': 'ปรับจากการนับ', 'adjust': 'ปรับยอด'}[m['kind']] }}</td>
+    <td>{{ '%+d'|format(m['qty']) }}</td><td>{{ m['reason'] }}</td><td>{{ m['note'] }}</td><td>{{ m['user_name'] or '' }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">ยังไม่มีการเคลื่อนไหว</td></tr>{% endfor %}
+</table></div>
+<p><a href="/store">← กลับ</a></p>
+{% endblock %}

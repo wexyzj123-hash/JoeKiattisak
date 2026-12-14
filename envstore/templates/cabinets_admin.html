@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% block title %}ตู้ฉุกเฉิน · ผู้ดูแล{% endblock %}
+{% block body %}
+<h1>ตู้ฉุกเฉินและถังทราย</h1><p><a href="/admin/cabinets/qr-sheet" target="_blank" rel="noopener">พิมพ์แผ่น QR ทุกตู้ (งวดนี้)</a> · <a href="/admin/cabinets/forms-qr-sheet" target="_blank" rel="noopener">แผ่น QR ลิงก์ Microsoft Forms</a></p>
+<div class="card table-wrap"><table><tr><th>รหัส</th><th>ประเภท</th><th>ชื่อ</th><th>โรงงาน</th><th>หน่วยงาน</th><th>รายการ</th><th>สถานะ</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r['code'] }}</td><td>{{ kinds.get(r['kind'], r['kind']) }}</td><td>{{ r['name_th'] }}</td><td>{{ r['plant'] }}</td><td>{{ r['unit'] }}</td><td>{{ r['n_items'] }}</td><td>{{ 'ใช้งาน' if r['active'] else 'ปิด' }}</td>
+<td><a href="/admin/cabinets/{{ r['id'] }}">แก้ไข/มาตรฐาน</a> · <a href="/admin/cabinets/{{ r['id'] }}/qr">QR</a> · <form method="post" action="/admin/cabinets/{{ r['id'] }}/delete" class="inline-form" onsubmit="return confirm('ลบ {{ r['code']|e }} ? ถ้ามีประวัติผลตรวจหรือใบเบิกจะปิดใช้งานแทนการลบ')"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="link-danger">ลบ</button></form></td></tr>
+{% else %}<tr><td colspan="8" class="muted">ยังไม่มีตู้ — เพิ่มด้านล่าง</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>เพิ่มตู้ฉุกเฉินหรือถังทราย</h2><form method="post" action="/admin/cabinets"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>ประเภท <select name="kind" id="kind-sel"><option value="cabinet">ตู้ฉุกเฉิน (ชุดอุปกรณ์ตามระเบียบ)</option><option value="sandbin">ถังทราย (มีเฉพาะกระสอบทราย)</option></select></label>
+<label>รหัสตู้/ถัง (เช่น 1-C2 หรือ SB-01) <input name="code" required></label><label>ชื่อ <input name="name_th" required></label>
+<label>โรงงาน <input name="plant"></label><label>หน่วยงาน (ตรงกับหน่วยงานของ SV) <input name="unit"></label>
+<label id="sand-qty-row" hidden>จำนวนกระสอบทรายมาตรฐานในถัง <input name="sand_qty" value="{{ sand_default }}" inputmode="numeric" size="6"></label>{% if not sand %}<p class="muted" id="sand-warn" hidden>ยังไม่มีรายการ «กระสอบทราย» ในรายการอุปกรณ์ — เพิ่มก่อนจึงจะสร้างถังทรายได้</p>{% endif %}
+<label id="copy-row">คัดลอกรายการมาตรฐานจาก <select name="copy_from"><option value="">ค่าตั้งต้นตามระเบียบ</option>{% for r in rows %}<option value="{{ r['id'] }}">{{ r['code'] }}</option>{% endfor %}</select></label>
+<button type="submit">เพิ่ม</button></form>
+<script>(function(){var k=document.getElementById("kind-sel");if(!k)return;function f(){var sb=k.value==="sandbin";["sand-qty-row","sand-warn"].forEach(function(i){var e=document.getElementById(i);if(e)e.hidden=!sb;});var c=document.getElementById("copy-row");if(c)c.hidden=sb;}k.addEventListener("change",f);f();})();</script></div>
+{% endblock %}

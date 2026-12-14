@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block toggle %}{% endblock %}
+{% block shell %}
+<div class="shell">
+  <aside class="sidebar">
+    <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="เปิด/ปิดเมนู">
+    <div class="sidebar-top">
+      <a class="brand" href="/">{{ shield_logo(38) }}<span><strong>Environment Store</strong><small>สโตร์และอุปกรณ์ฉุกเฉิน · แผนกสิ่งแวดล้อม</small></span></a>
+      <label for="nav-toggle" class="nav-burger">{{ icon('menu', 20) }}<span>เมนู</span></label>
+    </div>
+    <nav class="nav-body" aria-label="เมนูหลัก">
+    {% for grp in nav %}
+    <details class="nav-sec" open>
+      <summary class="nav-group"><span>{{ grp.title }}</span>{{ icon('chevron-down', 14) }}</summary>
+      {% for i in grp.items %}<a class="nav-item{{ ' active' if i.active }}" href="{{ i.href }}"{{ ' aria-current="page"'|safe if i.active }}>{{ icon(i.icon, 18) }}<span>{{ i.label }}</span></a>{% endfor %}
+    </details>
+    {% endfor %}
+    <div class="nav-foot">{{ aisin_wordmark(96, '#ffffff') }}<small>{{ BRAND_FOOTER }}</small></div>
+    </nav>
+  </aside>
+  <div class="main-col">
+    <header class="topbar">
+      <span style="flex:1"></span>
+      <a class="icon-btn" href="/notifications" aria-label="การแจ้งเตือน{{ ' (' ~ unread_count ~ ' ใหม่)' if unread_count }}">{{ icon('bell', 20) }}{% if unread_count %}<span class="badge">{{ unread_count }}</span>{% endif %}</a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="สลับธีมสว่าง/มืด" title="สลับธีมสว่าง/มืด">{{ icon('sun-moon', 20) }}</button>
+      <details class="user-menu">
+        <summary aria-label="เมนูผู้ใช้: {{ g.user['name'] }}">{{ icon('user', 18) }}<span class="who">{{ g.user['name'] }}</span>{{ icon('chevron-down', 16) }}</summary>
+        <div class="menu-pop">
+          <div class="menu-head"><strong>{{ g.user['name'] }}</strong><small>{{ role_name }}</small></div>
+          <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="link-btn">{{ icon('logout', 16) }} ออกจากระบบ</button></form>
+        </div>
+      </details>
+    </header>
+    <main class="content">
+    {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+    {% block body %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

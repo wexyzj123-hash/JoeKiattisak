@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}ตั้งผู้ดูแลระบบคนแรก · Environment Store{% endblock %}
+{% block shell %}
+<div class="auth-form-panel" style="min-height:100vh"><div class="card auth-card">
+  <h1>ตั้งผู้ดูแลระบบคนแรก</h1><p class="muted">ยังไม่มีบัญชีผู้ดูแล — สร้างบัญชีแรกที่นี่ (ทำได้ครั้งเดียว)</p>
+  {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+  <form method="post" action="/setup">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>ชื่อผู้ใช้ <input name="username" required autofocus></label>
+    <label>ชื่อ-นามสกุล <input name="name" required></label>
+    <label>รหัสผ่าน (อย่างน้อย 8 ตัวอักษร) <input name="password" type="password" autocomplete="new-password" required></label>
+    <label>ยืนยันรหัสผ่าน <input name="password2" type="password" autocomplete="new-password" required></label>
+    <button type="submit">สร้างบัญชี</button>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "layout.html" %}
+{% block title %}หน้าแรก · Environment Store{% endblock %}
+{% block body %}
+{% macro ring(pct, label, sub, color) %}<div class="ring-card"><svg viewBox="0 0 80 80" width="84" height="84" role="img" aria-label="{{ label }} {{ pct }}%"><circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="8"/><circle cx="40" cy="40" r="32" fill="none" stroke="{{ color }}" stroke-width="8" stroke-linecap="round" stroke-dasharray="{{ (201.06 * pct / 100)|round(1) }} 201.06" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">{{ pct }}%</text></svg><div><strong>{{ label }}</strong><small>{{ sub }}</small></div></div>{% endmacro %}
+<section class="hero hero-slim">
+  <div class="hero-text">
+    <p class="hero-kicker">สวัสดี {{ g.user['name'] }}</p>
+    <h1>สโตร์กลางและตู้อุปกรณ์ฉุกเฉิน</h1>
+    <p>ดูของที่ใกล้หมด งานที่รอตัดสิน และสถานะตู้ทุกใบได้ในหน้าเดียว</p>
+    <div class="hero-chips">
+      <a class="chip-link" href="/cabinets">{{ icon('overview', 16) }} แดชบอร์ดตู้</a>
+      <a class="chip-link" href="/inspections">{{ icon('clipboard', 16) }} ตรวจตู้</a>
+      <a class="chip-link" href="/requisitions">{{ icon('file', 16) }} ใบเบิก</a>
+      {% if can_rfq %}<a class="chip-link" href="/rfq/suggest">{{ icon('plus', 16) }} สร้างรายการขอราคา</a>{% endif %}
+    </div>
+  </div>
+  <div class="hero-rings">
+    {{ ring(stock_pct, 'สต็อกอยู่ในระดับปกติ', (s.item_count - s.at_min_count) ~ ' จาก ' ~ s.item_count ~ ' รายการ', '#7ef0c4') }}
+    {{ ring(cab_pct, 'ตู้ที่ตรวจแล้วงวดนี้', k.inspected ~ ' จาก ' ~ k.total ~ ' ตู้', '#ffd36a') }}
+  </div>
+</section>
+
+<div class="kpis">
+  <a class="kpi" href="/store">{# สโตร์กลาง #}<span class="kpi-ic">{{ icon('layers', 22) }}</span><span class="kpi-n">{{ s.item_count }}</span><span class="kpi-l">รายการอุปกรณ์</span></a>
+  <a class="kpi kpi-warn" href="/store"><span class="kpi-ic">{{ icon('alert', 22) }}</span><span class="kpi-n">{{ s.at_min_count }}</span><span class="kpi-l">ถึง/ต่ำกว่า Min</span></a>
+  <a class="kpi kpi-danger" href="/store"><span class="kpi-ic">{{ icon('alert', 22) }}</span><span class="kpi-n">{{ s.out_count }}</span><span class="kpi-l">หมดสต็อก</span></a>
+  <a class="kpi" href="/rfq"><span class="kpi-ic">{{ icon('file', 22) }}</span><span class="kpi-n">{{ s.open_rfq_count }}</span><span class="kpi-l">ใบขอราคาค้าง</span></a>
+  <a class="kpi kpi-ok" href="/cabinets"><span class="kpi-ic">{{ icon('shield', 22) }}</span><span class="kpi-n">{{ k.inspected }}<small>/{{ k.total }}</small></span><span class="kpi-l">ตู้ตรวจแล้วงวดนี้</span></a>
+  <{{ 'a' if can_intake else 'div' }} class="kpi {{ 'kpi-warn' if todo.review else '' }}"{% if can_intake %} href="/intake"{% endif %}><span class="kpi-ic">{{ icon('clock', 22) }}</span><span class="kpi-n">{{ todo.review }}</span><span class="kpi-l">Forms รอตัดสิน</span></{{ 'a' if can_intake else 'div' }}>
+</div>
+
+<div class="dash-grid dash-main">
+  <section class="card dash-card" aria-labelledby="h-todo">
+    <div class="card-head"><h2 id="h-todo">งานที่ต้องทำ</h2></div>
+    <ul class="todo">
+      {% macro row(n, text, href, tone='') %}<li class="{{ 'is-zero' if not n }}"><a href="{{ href }}"><span class="todo-n {{ tone if n }}">{{ n }}</span><span>{{ text }}</span></a></li>{% endmacro %}
+      {{ row(todo.await_sv, 'ผลตรวจที่รอ SV ยืนยัน', '/inspections', 'warn') }}
+      {{ row(todo.req_open, 'ใบเบิกที่รอส่วนกลางเตรียมของ', '/requisitions', 'warn') }}
+      {{ row(todo.req_refill, 'ใบเบิกที่เตรียมของแล้ว รอรับ/เติมที่ตู้', '/requisitions') }}
+      {% if can_intake %}{{ row(todo.review, 'ผลจาก Forms ที่รอตัดสิน', '/intake', 'warn') }}{% endif %}
+      {{ row(todo.overdue, 'ตู้ที่เกินกำหนดยังไม่ส่งผลตรวจ', '/cabinets', 'bad') }}
+    </ul>
+  </section>
+
+  <section class="card dash-card" aria-labelledby="h-cab">
+    <div class="card-head"><h2 id="h-cab">ตู้ฉุกเฉินงวดนี้</h2><a class="btn" href="/cabinets">ดูทั้งหมด</a></div>
+    {% if k.total %}
+    <div class="donut-row">
+      {% if donut_svg %}{{ donut_svg }}
+      <ul class="donut-legend">{% for l in donut_legend %}<li><span class="dot" style="background:{{ l.color }}"></span><span>{{ l.name }}</span><strong>{{ l.n }}</strong><small>{{ l.pct }}%</small></li>{% endfor %}</ul>
+      {% else %}<p>ตู้ทั้งหมด <strong>{{ k.total }}</strong> · ตรวจแล้ว <strong>{{ k.inspected }}</strong> · ขาดของ <strong>{{ k.short }}</strong> · เกินกำหนด <strong>{{ k.overdue }}</strong></p>{% endif %}
+    </div>
+    {% else %}<div class="empty-state"><p>ยังไม่มีตู้ในระบบ</p><p class="muted">ผู้ดูแลเพิ่มตู้ที่ ผู้ดูแลระบบ &gt; ตู้ฉุกเฉิน</p></div>{% endif %}
+  </section>
+
+  <section class="card dash-card dash-wide" aria-labelledby="h-low">
+    <div class="card-head"><h2 id="h-low">สต็อกกลางที่ต้องจับตา</h2><a class="btn" href="/store">ดูยอดคงเหลือ</a></div>
+    {% if s.low_items %}
+    <ul class="gauges">
+      {% for r in s.low_items %}<li>
+        <div class="gauge-top"><a href="/store/items/{{ r.item['id'] }}">{{ r.name_th }}</a><span class="st st-{{ r.status|st_class }}">{{ r.status }}</span></div>
+        <div class="gauge-bar" role="img" aria-label="{{ r.name_th }} คงเหลือ {{ r.balance|qty }} จาก Max {{ r.max|qty }} (Min {{ r.min|qty }})"><i class="{{ 'low' if r.bar.low }}" style="width:{{ r.bar.pct }}%"></i><u style="left:{{ r.bar.min_pct }}%"></u></div>
+        <div class="gauge-meta"><strong>{{ r.balance|qty }}</strong> {{ r.unit }} <span class="muted">· Min {{ r.min|qty }} · Max {{ r.max|qty }}</span></div>
+      </li>{% endfor %}
+    </ul>
+    <p class="legend"><span class="dot" style="background:#b3261e"></span> ต่ำกว่า Min <span class="dot" style="background:#1a8f4d"></span> ปกติ <span class="muted">เส้นตั้ง = ระดับ Min</span></p>
+    {% if can_rfq %}<p><a class="btn" href="/rfq/suggest">สร้างรายการขอราคา</a></p>{% endif %}
+    {% else %}<div class="empty-state"><p>ทุกรายการอยู่ในระดับปกติ</p></div>{% endif %}
+  </section>
+
+  <section class="card dash-card dash-wide" aria-labelledby="h-act">
+    <div class="card-head"><h2 id="h-act">การเคลื่อนไหวสต็อก 30 วันล่าสุด</h2><span class="legend"><span class="dot" style="background:#1fa57a"></span> รับเข้า {{ activity_total[0] }} รายการ <span class="dot" style="background:#f0a020"></span> จ่ายออก {{ activity_total[1] }} รายการ</span></div>
+    {{ activity_svg }}
+    <table class="sr-only"><caption>จำนวนรายการรับเข้าและจ่ายออกรายวัน</caption><tr><th>วันที่</th><th>รับเข้า</th><th>จ่ายออก</th></tr>{% for d, a, b in activity_rows %}<tr><td>{{ d }}</td><td>{{ a }}</td><td>{{ b }}</td></tr>{% endfor %}</table>
+  </section>
+
+  <section class="card dash-card dash-wide" aria-labelledby="h-mov">
+    <div class="card-head"><h2 id="h-mov">เคลื่อนไหวล่าสุด</h2></div>
+    <ul class="feed">
+      {% for m in s.recent_movements %}<li><span class="mv {{ 'in' if m['qty'] > 0 else 'out' }}">{{ '%+d'|format(m['qty']) }}</span><span class="feed-main">{{ m['name_th'] }} <span class="muted">({{ m['unit'] }})</span></span><time class="muted">{{ m['created_at']|th_datetime }}</time></li>
+      {% else %}<li class="muted">ยังไม่มีการเคลื่อนไหว</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

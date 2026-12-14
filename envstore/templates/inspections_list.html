@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}ผลตรวจตู้{% endblock %}
+{% block body %}
+<h1>ผลตรวจตู้</h1><p class="muted">การตรวจทำโดยสแกน QR ที่ตู้ — ผู้ดูแลพิมพ์ QR ที่ ผู้ดูแลระบบ &gt; ตู้ฉุกเฉิน</p>
+<div class="card table-wrap"><table><tr><th>งวด</th><th>ตู้</th><th>ผู้ตรวจ</th><th>ส่งเมื่อ</th><th>ขาด</th><th>สถานะ</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r['period'] }}</td><td>{{ r['code'] }} {{ r['cab_name'] }}</td><td>{{ r['inspector'] or '' }}</td><td>{{ r['submitted_at']|th_datetime }}</td>
+<td>{{ r['n_short'] }} รายการ</td><td><span class="st st-{{ 'ok' if r['status'] == 'confirmed' else 'warn' }}">{{ status_th[r['status']] }}</span></td><td><a href="/inspections/{{ r['id'] }}">ดู</a></td></tr>
+{% else %}<tr><td colspan="7" class="muted">ยังไม่มีผลตรวจ</td></tr>{% endfor %}</table></div>
+{% endblock %}
