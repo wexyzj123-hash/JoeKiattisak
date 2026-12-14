@@ -37,7 +37,7 @@ def inspect(code):
         else:
             flash("ส่งผลตรวจแล้ว — รอหัวหน้า (SV) ยืนยัน (ส่งใหม่ได้ก่อนที่หัวหน้าจะกดยืนยัน)")
             return redirect(f"/inspections/{iid}")
-    return render_template("inspect_form.html", refill=refill, cab=cab, std=std, token=token, checks=inspections.CHECKS, conditions=inspections.CONDITIONS, form=request.form)
+    return render_template("inspect_form.html", refill=refill, cab=cab, std=std, token=token, checks=inspections.checks_for(cab["kind"]), conditions=inspections.CONDITIONS, form=request.form)
 
 
 @bp.route("/inspections")
@@ -59,8 +59,9 @@ def detail(iid):
         abort(404)
     req = db.execute("SELECT id, number FROM requisitions WHERE inspection_id=?", (iid,)).fetchone()
     from ..perms import can
+    kind = db.execute("SELECT kind FROM cabinets WHERE id=?", (s["cabinet_id"],)).fetchone()
     return render_template("inspection_detail.html", s=s, lines=inspections.lines(db, iid), short=inspections.shortages(db, iid), req=req,
-                           checks=inspections.CHECKS, conditions=inspections.CONDITIONS, can_confirm=s["status"] == "submitted" and inspections.can_confirm(g.user, s["cab_unit"]),
+                           checks=inspections.checks_for(kind["kind"] if kind else ""), conditions=inspections.CONDITIONS, can_confirm=s["status"] == "submitted" and inspections.can_confirm(g.user, s["cab_unit"]),
                            can_request=s["status"] != "superseded" and can(g.user, "inspect.submit"),
                            howto=__import__("envstore.appsettings", fromlist=["x"]).get(db, "withdraw_howto"), can_reopen=s["status"] == "confirmed" and can(g.user, "inspect.reopen"), events=inspections.events(db, iid))
 
@@ -94,7 +95,8 @@ def print_sheet(iid):
     s = inspections.get(db, iid)
     if s is None:
         abort(404)
-    return render_template("inspection_print.html", s=s, lines=inspections.lines(db, iid), checks=inspections.CHECKS, conditions=inspections.CONDITIONS,
+    kind = db.execute("SELECT kind FROM cabinets WHERE id=?", (s["cabinet_id"],)).fetchone()
+    return render_template("inspection_print.html", s=s, lines=inspections.lines(db, iid), checks=inspections.checks_for(kind["kind"] if kind else ""), conditions=inspections.CONDITIONS,
                            confirmer=db.execute("SELECT name FROM users WHERE id=?", (s["confirmed_by"],)).fetchone() if s["confirmed_by"] else None)
 
 

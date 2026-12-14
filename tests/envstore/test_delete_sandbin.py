@@ -126,3 +126,21 @@ def test_sandbin_intake_row_with_single_question_and_own_forms_qr(app, db):
     html = c.get("/admin/cabinets/forms-qr-sheet").get_data(as_text=True)
     assert "r/SAND?x=SB-05" in html and "r/a?x=SB-05" not in html
     assert appsettings.get(db, "forms_sand_prefill_url").startswith("https://forms.office.com/r/SAND")
+
+
+def test_sandbin_condition_checks_labels_and_intake_mapping(app, db):
+    from envstore import intake
+    assert [l for _, l in inspections.checks_for("sandbin")][0].startswith("ป้ายบอกชื่อถัง")
+    assert inspections.checks_for("cabinet") is inspections.CHECKS
+    labels = [l for _, l in inspections.SAND_CHECKS]
+    assert intake._checks_keys(";".join(labels)) == ["sign", "body", "area"]
+    assert intake._checks_keys("ป้ายบ่งชี้ชัดเจน") == ["sign"]                      # ฟอร์มตู้เดิมยังใช้ได้
+    cid, _ = cabinets.create(db, "SB-07", "ถัง", "1", "ผลิต 1", kind="sandbin")
+    std = cabinets.standard(db, cid)
+    iid, errs = inspections.submit(db, cid, None, {std[0]["item_id"]: "20"}, {}, ["sign", "body"], "")
+    assert errs == []
+    c = login(app, "admin")
+    html = c.get(f"/inspections/{iid}").get_data(as_text=True)
+    assert "ป้ายบอกชื่อถังทราย" in html and "ตัวตู้/ประตูปกติ" not in html
+    page = c.get(f"/inspect/SB-07?t={cabinets.current_token(db, app.config['SECRET_KEY'], db.execute('SELECT * FROM cabinets WHERE id=?', (cid,)).fetchone())}").get_data(as_text=True)
+    assert "สภาพถังปกติ" in page

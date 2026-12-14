@@ -118,8 +118,11 @@ def _checks_keys(text: str) -> list[str]:
     if parts is None:
         parts = [p.strip() for p in re.split(r"[;,\n]", text) if p.strip()]
     out = []
-    for key, label in inspections.CHECKS:
-        if any(p == key or p == label for p in parts):
+    labels = {}
+    for key, label in inspections.CHECKS + inspections.SAND_CHECKS:
+        labels.setdefault(key, set()).update({key, label})
+    for key, names in labels.items():
+        if any(p in names for p in parts):
             out.append(key)
     return out
 
