@@ -1,8 +1,15 @@
-"""CBAM AIA1 Updater — local web app. Run: streamlit run app.py"""
+"""CBAM AIA1 Updater — web app.
+
+Local:  streamlit run app.py
+Server: set APP_PASSWORD (and optionally ANTHROPIC_API_KEY / GEMINI_API_KEY), see README.
+"""
+import hmac
 import io
 import json
 import os
+import shutil
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -13,8 +20,51 @@ from cbam_agent import engine, llm
 from cbam_agent.report import LEVEL_TH, build_report, report_context
 
 CONFIG = Path(__file__).with_name("config.local.json")
+PASSWORD = os.environ.get("APP_PASSWORD", "")
+SERVER = os.environ.get("CBAM_SERVER") == "1" or bool(PASSWORD)
+ENV_KEYS = {"Claude": os.environ.get("ANTHROPIC_API_KEY", ""), "Gemini": os.environ.get("GEMINI_API_KEY", "")}
+WORK_ROOT = Path(os.environ.get("CBAM_WORK_DIR") or tempfile.gettempdir()) / "cbam_sessions"
+KEEP_HOURS = float(os.environ.get("CBAM_KEEP_HOURS", "2"))
 
 st.set_page_config(page_title="CBAM AIA1 Updater", page_icon="📊", layout="wide")
+
+
+def require_login():
+    if SERVER and not PASSWORD:
+        st.error("โหมดเซิร์ฟเวอร์ต้องตั้งรหัสผ่านในตัวแปร APP_PASSWORD ก่อนเปิดใช้")
+        st.stop()
+    if not PASSWORD or st.session_state.get("authed"):
+        return
+    st.title("📊 CBAM AIA1 Updater")
+    with st.form("login"):
+        pw = st.text_input("รหัสผ่าน", type="password")
+        ok = st.form_submit_button("เข้าสู่ระบบ", type="primary")
+    if ok:
+        if hmac.compare_digest(pw.encode(), PASSWORD.encode()):
+            st.session_state.authed = True
+            st.rerun()
+        time.sleep(2)  # slow down guessing
+        st.error("รหัสผ่านไม่ถูกต้อง")
+    st.stop()
+
+
+def cleanup_old_sessions():
+    """Delete uploaded/generated files of sessions older than KEEP_HOURS."""
+    if not WORK_ROOT.exists():
+        return
+    limit = time.time() - KEEP_HOURS * 3600
+    for d in WORK_ROOT.iterdir():
+        try:
+            if d.is_dir() and d.stat().st_mtime < limit:
+                shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            pass
+
+
+require_login()
+if "cleaned" not in st.session_state:
+    cleanup_old_sessions()
+    st.session_state.cleaned = True
 
 
 def load_cfg():
@@ -30,7 +80,8 @@ def save_cfg(cfg):
 
 def workdir():
     if "workdir" not in st.session_state:
-        st.session_state.workdir = tempfile.mkdtemp(prefix="cbam_")
+        WORK_ROOT.mkdir(parents=True, exist_ok=True)
+        st.session_state.workdir = tempfile.mkdtemp(prefix="s_", dir=WORK_ROOT)
     return st.session_state.workdir
 
 
@@ -48,20 +99,33 @@ def reset_result():
 
 
 # ---------------- sidebar: settings ----------------
-cfg = load_cfg()
+cfg = {} if SERVER else load_cfg()
 with st.sidebar:
     st.header("⚙️ ตั้งค่า AI")
     provider = st.radio("ใช้ AI ตัวไหน", ["Claude", "Gemini"], index=0 if cfg.get("provider", "Claude") == "Claude" else 1)
     key_name = "claude_key" if provider == "Claude" else "gemini_key"
-    api_key = st.text_input(f"API key ของ {provider}", value=cfg.get(key_name, ""), type="password")
     default_model = llm.CLAUDE_MODEL if provider == "Claude" else llm.GEMINI_MODEL
-    model = st.text_input("ชื่อโมเดล", value=cfg.get(f"{provider}_model", default_model))
-    if st.button("บันทึกการตั้งค่า"):
-        cfg.update({"provider": provider, key_name: api_key, f"{provider}_model": model})
+    if ENV_KEYS[provider]:
+        api_key = ENV_KEYS[provider]
+        st.success(f"ใช้ API key ของ {provider} ที่ตั้งไว้บนเซิร์ฟเวอร์")
+    else:
+        api_key = st.text_input(f"API key ของ {provider}", value=cfg.get(key_name, ""), type="password",
+                                key=f"key_{provider}")
+    model = st.text_input("ชื่อโมเดล", value=cfg.get(f"{provider}_model", default_model), key=f"model_{provider}")
+    if SERVER:
+        st.caption("โหมดเซิร์ฟเวอร์: key ที่พิมพ์ใช้เฉพาะรอบการใช้งานนี้ ไม่ถูกบันทึก")
+    elif st.button("บันทึกการตั้งค่า"):
+        cfg.update({"provider": provider, f"{provider}_model": model})
+        if not ENV_KEYS[provider]:
+            cfg[key_name] = api_key
         save_cfg(cfg)
         st.success("บันทึกแล้ว (เก็บในไฟล์ config.local.json บนเครื่องนี้)")
     st.caption("AI ใช้แค่อธิบายผลการตรวจ ตัวเลขทุกตัวคำนวณโดยโปรแกรม "
                "ข้อมูลที่ส่งให้ AI คือสรุปผลการตรวจเท่านั้น ไม่ได้ส่งไฟล์ Excel ทั้งไฟล์")
+    if PASSWORD and st.button("ออกจากระบบ"):
+        shutil.rmtree(st.session_state.get("workdir", ""), ignore_errors=True)
+        st.session_state.clear()
+        st.rerun()
 
 # ---------------- main ----------------
 st.title("📊 CBAM AIA1 Updater")

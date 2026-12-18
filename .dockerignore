@@ -1,0 +1,7 @@
+.git
+.venv
+__pycache__
+*.xlsx
+config.local.json
+server.env
+tests
