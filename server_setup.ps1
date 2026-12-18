@@ -81,7 +81,7 @@ function Ask-Settings($h) {
         break
     }
     Write-Host ''
-    Write-Host 'AI keys (optional). See README "API key" for where to get them. Press Enter to skip / keep.' -ForegroundColor Cyan
+    Write-Host 'AI keys (optional): press Enter to skip. You can also set them later on the web page (sidebar, API key).' -ForegroundColor Cyan
     $k = Read-Secret 'Claude API key (starts with sk-ant-)'
     if ($k) {
         if (-not $k.StartsWith('sk-ant-')) { Write-Host 'Note: Claude keys normally start with sk-ant-' -ForegroundColor Yellow }
@@ -92,10 +92,19 @@ function Ask-Settings($h) {
         if (-not ($k.StartsWith('AIza') -or $k.StartsWith('AQ.'))) { Write-Host 'Note: Gemini keys normally start with AIza or AQ.' -ForegroundColor Yellow }
         $h['GEMINI_API_KEY'] = $k
     }
-    $port = if ($h['PORT']) { $h['PORT'] } else { '8501' }
-    $a = Read-Host "Port [$port]"
-    if ($a) { if ($a -match '^\d{2,5}$') { $port = $a } else { Write-Host "Not a port number, keeping $port" -ForegroundColor Yellow } }
-    $h['PORT'] = $port
+    $start = 8501
+    if ($h['PORT'] -match '^\d{2,5}$') { $start = [int]$h['PORT'] }
+    $port = $start
+    if (-not (Test-OurApp $start) -and -not (Test-PortFree $start)) { $f = Find-FreePort $start; if ($f -gt 0) { $port = $f } }
+    if ($port -ne $start) { Write-Host "Port $start is already used by another program; suggesting free port $port." -ForegroundColor Yellow }
+    while ($true) {
+        $a = Read-Host "Port [$port]"
+        if (-not $a) { break }
+        if ($a -notmatch '^\d{2,5}$' -or [int]$a -gt 65535) { Write-Host 'Not a port number.' -ForegroundColor Yellow; continue }
+        if (-not (Test-OurApp ([int]$a)) -and -not (Test-PortFree ([int]$a))) { Write-Host "Port $a is in use, choose another." -ForegroundColor Yellow; continue }
+        $port = [int]$a; break
+    }
+    $h['PORT'] = "$port"
     $a = Read-Host 'Start automatically when the server restarts? [Y/n]'
     $h['AUTOSTART'] = if ($a -match '^[nN]') { 'no' } else { 'yes' }
     if (-not $h['CBAM_KEEP_HOURS']) { $h['CBAM_KEEP_HOURS'] = '2' }
@@ -116,6 +125,39 @@ function Stop-App {
 
 function Test-Listening([int]$port) {
     return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+}
+
+function Get-PortOwner([int]$port) {
+    $c = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $c) { return $null }
+    return Get-CimInstance Win32_Process -Filter "ProcessId=$($c.OwningProcess)" -ErrorAction SilentlyContinue
+}
+
+function Test-OurApp([int]$port) {
+    $p = Get-PortOwner $port
+    return [bool]($p -and $p.CommandLine -like '*streamlit*' -and $p.ExecutablePath -like "$Root*")
+}
+
+function Test-PortFree([int]$port) {
+    # A real bind test also catches ports Windows reserves (excluded port ranges).
+    if (Test-Listening $port) { return $false }
+    try {
+        $l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, $port)
+        $l.Start(); $l.Stop(); return $true
+    } catch { return $false }
+}
+
+function Find-FreePort([int]$start) {
+    for ($p = $start; $p -lt $start + 500 -and $p -le 65535; $p++) { if (Test-PortFree $p) { return $p } }
+    return 0
+}
+
+function Open-Firewall([int]$port) {
+    try {
+        Get-NetFirewallRule -DisplayName $TaskName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+        New-NetFirewallRule -DisplayName $TaskName -Direction Inbound -Protocol TCP -LocalPort $port -Action Allow -Profile Any | Out-Null
+        Say "Firewall opened for TCP port $port." 'Green'
+    } catch { Say "Could not change the firewall: $($_.Exception.Message)" 'Yellow' }
 }
 
 function Show-Addresses([int]$port) {
@@ -156,8 +198,21 @@ foreach ($k in $cfg.Keys) { if ($cfg[$k]) { [Environment]::SetEnvironmentVariabl
 [Environment]::SetEnvironmentVariable('CBAM_WORK_DIR', (Join-Path $Root 'work'), 'Process')
 $proxy = $cfg['HTTPS_PROXY']
 
+# ------------------------------------------------------------------ port: ours, free, or taken by something else?
+if (-not (Test-OurApp $Port) -and -not (Test-PortFree $Port)) {
+    $owner = Get-PortOwner $Port
+    $who = if ($owner) { "$($owner.Name) (PID $($owner.ProcessId))" } else { 'Windows / another program' }
+    $new = Find-FreePort ($Port + 1)
+    if ($new -eq 0) { Fail "Port $Port is used by $who and no free port was found." }
+    Say "Port $Port is already used by $who. Switching to free port $new and saving it in server.env." 'Yellow'
+    $Port = $new
+    $cfg['PORT'] = "$new"
+    Write-EnvFile $cfg
+    Open-Firewall $Port
+}
+
 # ------------------------------------------------------------------ already running?
-if (Test-Listening $Port) {
+if (Test-OurApp $Port) {
     if ($Service) { exit 0 }
     Show-Addresses $Port
     Start-Process "http://localhost:$Port"
@@ -203,13 +258,14 @@ if ($hash -ne $have) {
 }
 $ErrorActionPreference = 'Stop'
 
+# ------------------------------------------------------------------ web settings file (API keys saved from the page)
+$WebCfg = Join-Path $Root 'config.local.json'
+if (-not (Test-Path $WebCfg)) { Set-Content -Path $WebCfg -Value '{}' -Encoding ASCII }
+& icacls $WebCfg /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F' | Out-Null
+
 # ------------------------------------------------------------------ firewall + auto-start (admin)
 if (-not $Service) {
-    try {
-        Get-NetFirewallRule -DisplayName $TaskName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-        New-NetFirewallRule -DisplayName $TaskName -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow -Profile Any | Out-Null
-        Say "Firewall opened for TCP port $Port." 'Green'
-    } catch { Say "Could not change the firewall: $($_.Exception.Message)" 'Yellow' }
+    Open-Firewall $Port
 
     $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
     if ($cfg['AUTOSTART'] -ne 'no') {

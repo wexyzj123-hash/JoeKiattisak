@@ -75,7 +75,9 @@ def load_cfg():
 
 
 def save_cfg(cfg):
-    CONFIG.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Write in place (not replace) so the file keeps the access rights set by the installer.
+    with open(CONFIG, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
 
 
 def workdir():
@@ -104,19 +106,68 @@ def reset_result():
 
 
 # ---------------- sidebar: settings ----------------
-cfg = {} if SERVER else load_cfg()
+KEY_NAMES = {"Claude": "claude_key", "Gemini": "gemini_key"}
+KEY_HINT = {"Claude": "sk-ant-...", "Gemini": "AIza... หรือ AQ...."}
+
+
+def mask(k):
+    return f"••••{k[-4:]}" if k and len(k) > 8 else "••••"
+
+
+def current_key(provider, cfg):
+    """Key saved from the web page wins over the one in server.env / environment."""
+    saved = cfg.get(KEY_NAMES[provider], "")
+    if saved:
+        return saved, "บันทึกจากหน้าเว็บ"
+    if ENV_KEYS[provider]:
+        return ENV_KEYS[provider], "ตั้งไว้ตอนติดตั้งเซิร์ฟเวอร์"
+    return "", ""
+
+
+cfg = load_cfg()
 with st.sidebar:
     st.header("⚙️ ตั้งค่า AI")
     provider = st.radio("ใช้ AI ตัวไหน", ["Claude", "Gemini"], index=0 if cfg.get("provider", "Claude") == "Claude" else 1)
-    key_name = "claude_key" if provider == "Claude" else "gemini_key"
+    key_name = KEY_NAMES[provider]
     default_model = llm.CLAUDE_MODEL if provider == "Claude" else llm.GEMINI_MODEL
-    if ENV_KEYS[provider]:
-        api_key = ENV_KEYS[provider]
-        st.success(f"ใช้ API key ของ {provider} ที่ตั้งไว้บนเซิร์ฟเวอร์")
+    api_key, key_src = current_key(provider, cfg)
+    if api_key:
+        st.success(f"มี API key ของ {provider} แล้ว ({mask(api_key)}, {key_src})")
     else:
-        api_key = st.text_input(f"API key ของ {provider}", value=cfg.get(key_name, ""), type="password",
-                                key=f"key_{provider}")
-        st.caption("ยังไม่มี key? ดูหัวข้อ \"API key เอามาจากไหน\" ใน README")
+        st.warning(f"ยังไม่มี API key ของ {provider}")
+
+    with st.expander("🔑 ตั้ง / เปลี่ยน API key", expanded=not api_key):
+        with st.form(f"keyform_{provider}", clear_on_submit=True):
+            new_key = st.text_input(f"API key ของ {provider}", type="password", placeholder=KEY_HINT[provider])
+            confirm = st.text_input("รหัสผ่านเข้าระบบ (ยืนยันว่าเป็นผู้ดูแล)", type="password") if PASSWORD else ""
+            do_save = st.form_submit_button("บันทึก key", type="primary", use_container_width=True)
+            do_del = st.form_submit_button("ลบ key", disabled=not cfg.get(key_name), use_container_width=True)
+        if do_save or do_del:
+            if PASSWORD and not hmac.compare_digest(confirm.encode(), PASSWORD.encode()):
+                time.sleep(2)
+                st.error("รหัสผ่านไม่ถูกต้อง ไม่ได้บันทึก")
+            elif do_del:
+                cfg.pop(key_name, None)
+                save_cfg(cfg)
+                st.cache_data.clear()
+                st.rerun()
+            elif not new_key.strip():
+                st.error("ยังไม่ได้วาง key")
+            else:
+                try:
+                    with st.spinner("กำลังตรวจ key กับผู้ให้บริการ..."):
+                        llm.list_models(provider, new_key.strip())
+                except llm.LLMError as e:
+                    st.error(f"key ใช้ไม่ได้ ไม่ได้บันทึก: {e}")
+                else:
+                    cfg[key_name] = new_key.strip()
+                    cfg["provider"] = provider
+                    save_cfg(cfg)
+                    st.cache_data.clear()
+                    st.rerun()
+        st.caption("key ถูกบันทึกบนเครื่องที่รันโปรแกรม (config.local.json) ทุกคนที่เข้าเว็บนี้ใช้ key เดียวกัน "
+                   "โดยไม่เห็นตัว key · วิธีขอ key ดูหัวข้อ \"API key เอามาจากไหน\" ใน README")
+
     saved_model = cfg.get(f"{provider}_model", default_model)
     models = []
     if api_key:
@@ -129,14 +180,11 @@ with st.sidebar:
         model = st.selectbox("โมเดล (ดึงรายชื่อล่าสุดจาก API)", models, index=idx, key=f"model_{provider}")
     else:
         model = st.text_input("ชื่อโมเดล", value=saved_model, key=f"model_{provider}")
-    if SERVER:
-        st.caption("โหมดเซิร์ฟเวอร์: key ที่พิมพ์ใช้เฉพาะรอบการใช้งานนี้ ไม่ถูกบันทึก")
-    elif st.button("บันทึกการตั้งค่า"):
-        cfg.update({"provider": provider, f"{provider}_model": model})
-        if not ENV_KEYS[provider]:
-            cfg[key_name] = api_key
-        save_cfg(cfg)
-        st.success("บันทึกแล้ว (เก็บในไฟล์ config.local.json บนเครื่องนี้)")
+    if model != saved_model or cfg.get("provider", "Claude") != provider:
+        if st.button("ตั้งเป็นค่าเริ่มต้น"):
+            cfg.update({"provider": provider, f"{provider}_model": model})
+            save_cfg(cfg)
+            st.rerun()
     st.caption("AI ใช้แค่อธิบายผลการตรวจ ตัวเลขทุกตัวคำนวณโดยโปรแกรม "
                "ข้อมูลที่ส่งให้ AI คือสรุปผลการตรวจเท่านั้น ไม่ได้ส่งไฟล์ Excel ทั้งไฟล์")
     if PASSWORD and st.button("ออกจากระบบ"):
