@@ -93,6 +93,11 @@ def save_upload(f, sub):
     return str(p)
 
 
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def cached_models(provider, api_key):
+    return llm.list_models(provider, api_key)
+
+
 def reset_result():
     for k in ("result", "chat", "generated"):
         st.session_state.pop(k, None)
@@ -112,7 +117,18 @@ with st.sidebar:
         api_key = st.text_input(f"API key ของ {provider}", value=cfg.get(key_name, ""), type="password",
                                 key=f"key_{provider}")
         st.caption("ยังไม่มี key? ดูหัวข้อ \"API key เอามาจากไหน\" ใน README")
-    model = st.text_input("ชื่อโมเดล", value=cfg.get(f"{provider}_model", default_model), key=f"model_{provider}")
+    saved_model = cfg.get(f"{provider}_model", default_model)
+    models = []
+    if api_key:
+        try:
+            models = cached_models(provider, api_key)
+        except llm.LLMError as e:
+            st.caption(f"⚠️ {e}")
+    if models:
+        idx = models.index(saved_model) if saved_model in models else 0
+        model = st.selectbox("โมเดล (ดึงรายชื่อล่าสุดจาก API)", models, index=idx, key=f"model_{provider}")
+    else:
+        model = st.text_input("ชื่อโมเดล", value=saved_model, key=f"model_{provider}")
     if SERVER:
         st.caption("โหมดเซิร์ฟเวอร์: key ที่พิมพ์ใช้เฉพาะรอบการใช้งานนี้ ไม่ถูกบันทึก")
     elif st.button("บันทึกการตั้งค่า"):

@@ -2,7 +2,11 @@
 import json
 
 CLAUDE_MODEL = "claude-opus-5-5"
-GEMINI_MODEL = "gemini-2.5-flash"
+# Preferred Gemini models, newest first. The app also asks the API which models the key can use
+# (list_models), so a newer or renamed model shows up without changing this file.
+GEMINI_PREFERRED = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
+GEMINI_MODEL = GEMINI_PREFERRED[0]
+_GEMINI_SKIP = ("embedding", "tts", "image", "audio", "live", "veo", "imagen", "aqa", "robotics", "computer-use")
 
 SYSTEM = (
     "คุณคือผู้ช่วยตรวจสอบข้อมูล CBAM ของบริษัท ตอบเป็นภาษาไทย กระชับ ชัดเจน "
@@ -20,6 +24,34 @@ SUMMARY_PROMPT = (
 
 class LLMError(Exception):
     pass
+
+
+def list_models(provider: str, api_key: str) -> list:
+    """Model IDs this key can use for text chat, preferred first. Raises LLMError."""
+    if not api_key:
+        raise LLMError("ยังไม่ได้ใส่ API key")
+    try:
+        if provider == "Claude":
+            import anthropic
+
+            client = anthropic.Anthropic(api_key=api_key)
+            ids = [m.id for m in client.models.list(limit=100)]
+            pref = [CLAUDE_MODEL]
+        else:
+            from google import genai
+
+            client = genai.Client(api_key=api_key)  # keep a reference: the pager fetches lazily
+            ids = []
+            for m in client.models.list():
+                name = (m.name or "").removeprefix("models/")
+                acts = m.supported_actions or []
+                if name.startswith("gemini") and "generateContent" in acts and not any(k in name for k in _GEMINI_SKIP):
+                    ids.append(name)
+            pref = GEMINI_PREFERRED
+    except Exception as e:  # network/auth errors differ per SDK
+        raise LLMError(f"ดึงรายชื่อโมเดลของ {provider} ไม่ได้: {e}") from e
+    first = [m for m in pref if m in ids]
+    return first + sorted((m for m in ids if m not in first), reverse=True)
 
 
 def _context_block(ctx: dict) -> str:
@@ -57,6 +89,8 @@ def _claude(api_key, turns, model):
         )
     except anthropic.AuthenticationError as e:
         raise LLMError("API key ของ Claude ไม่ถูกต้อง") from e
+    except anthropic.NotFoundError as e:
+        raise LLMError(f"ไม่พบโมเดล {model} — เลือกโมเดลอื่นที่แถบซ้าย") from e
     except anthropic.RateLimitError as e:
         raise LLMError("เรียก Claude ถี่เกินไป ลองใหม่อีกครั้ง") from e
     except anthropic.APIStatusError as e:
@@ -81,5 +115,7 @@ def _gemini(api_key, turns, model):
             config=types.GenerateContentConfig(system_instruction=SYSTEM),
         )
     except Exception as e:  # google-genai raises several error types
+        if "NOT_FOUND" in str(e) or "404" in str(e):
+            raise LLMError(f"ไม่พบโมเดล {model} — เลือกโมเดลอื่นที่แถบซ้าย") from e
         raise LLMError(f"Gemini API ผิดพลาด: {e}") from e
     return (resp.text or "").strip()
