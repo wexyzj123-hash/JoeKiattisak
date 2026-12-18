@@ -21,11 +21,11 @@
 | แม่แบบ | ช่อง | ที่มา |
 |---|---|---|
 | A_InstData I9 / L9 | Reporting period | ปี+ไตรมาสจากชื่อไฟล์หลัก |
-| D_Processes | Total production | คอลัมน์ Z |
+| D_Processes | Total production | ตารางซ้าย: Σ max(Total(Pcs.), CBAM(Pcs.)) × Weight(g)/pcs ÷ 10^6 ตามกระบวนการ |
 | D_Processes | Produced for the market | คอลัมน์ AA |
 | D_Processes | Consumed for non-CBAM goods | สูตร Total − Market (= Z − AA) |
 | D_Processes | Emission factor of the electricity | ชีต Electricity ค่า weighted average |
-| E_PurchPrec | Total purchase | คอลัมน์ Z |
+| E_PurchPrec | Total purchase | เท่ากับ Total production |
 | E_PurchPrec | Consumed in <กระบวนการของตัวเอง> | คอลัมน์ AA (กระบวนการอื่น = 0) |
 | E_PurchPrec | Consumed for other purposes | สูตร Total − Consumed |
 | E_PurchPrec | SEE (direct) | คอลัมน์ AD |
@@ -34,7 +34,7 @@
 
 ช่อง Electricity consumption (MWh) ของโรงงานคงเป็น 0 ไว้ (แสดงเป็นคำเตือน)
 
-ถ้า CBAM (AA) มากกว่า Total (Z) เช่น service part ที่ไม่มียอดแผนผลิต ระบบใช้ Total = CBAM และ Non-CBAM = 0 แล้วแสดงเป็นคำเตือน
+กฎรายชิ้นส่วน: มีแค่ CBAM(Pcs.) = CBAM ทั้งหมด, เท่ากัน = 100%, Total มากกว่า = สัดส่วน CBAM ÷ Total (ระบบเตือนเมื่อผลต่างจากคอลัมน์ Z ของไฟล์หลัก)
 
 ### ปัญหาร้ายแรงที่ทำให้หยุด
 ค่าติดลบในไฟล์หลัก, กระบวนการหรือ precursor ที่แม่แบบไม่มี, เซลล์เป้าหมายกลายเป็นสูตร,

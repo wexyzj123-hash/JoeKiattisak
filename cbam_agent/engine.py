@@ -107,7 +107,7 @@ def plan(master_path, master_name, templates):
                 continue
             item = pb.name
             total = p.total
-            total_src = p.ref("total")
+            total_src = ("ตารางซ้าย: Σ max(Total pcs, CBAM pcs) × น้ำหนัก/ชิ้น" if p.total_from_parts else p.ref("total"))
 
             # ---- value checks ----
             if p.total < 0 or p.cbam < 0:
@@ -122,7 +122,7 @@ def plan(master_path, master_name, templates):
             elif p.total == 0:
                 col.warning(fn, item, f"น้ำหนักผลิตรวมเป็น 0 (แถว {p.row})")
             non = total - p.cbam
-            if total == p.total and p.non_cbam is not None and abs(p.non_cbam - non) > 1e-9 * max(1, abs(non)):
+            if not p.total_from_parts and total == p.total and p.non_cbam is not None and abs(p.non_cbam - non) > 1e-9 * max(1, abs(non)):
                 col.warning(fn, item, f"Non-CBAM ในไฟล์หลัก ({p.non_cbam}) ≠ Total − CBAM ({non}); ใช้ Total − CBAM")
             if p.supplier_ef <= 0:
                 col.critical(fn, item, f"ค่าไฟฟ้า supplier (คอลัมน์ {p.cols['supplier_ef']}) ต้องมากกว่า 0 เพื่อคำนวณ MWh/t")

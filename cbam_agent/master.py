@@ -31,6 +31,8 @@ class ProcessRow:
     see_indirect: float
     supplier_ef: float
     cols: dict = field(default_factory=dict)
+    total_master: float | None = None   # column Z as found in the master
+    total_from_parts: bool = False      # total recomputed from the part list
 
     def ref(self, key):
         return f"{self.cols[key]}{self.row}"
@@ -150,7 +152,7 @@ def read_master(path, filename, col: Collector):
         col.critical(fn, cbam_ws.title, "ตารางปันส่วนด้านขวาไม่มีข้อมูล")
         return None
 
-    _check_left_table(rows, hdr_row, processes, fn, col)
+    _recompute_totals(rows, hdr_row, processes, fn, col)
 
     # Plant electricity emission factor (weighted average) in the Electricity sheet.
     plant_ef = plant_ref = None
@@ -171,28 +173,56 @@ def read_master(path, filename, col: Collector):
     return Master(filename, year, quarter, cbam_ws.title, processes, plant_ef, plant_ref)
 
 
-def _check_left_table(rows, hdr_row, processes, fn, col):
-    """Recompute the right-hand totals from the left-hand part list (K, R, S) and compare."""
+def _find_col(hdr, pred):
+    return next((i for i, v in enumerate(hdr) if isinstance(v, str) and pred(v.strip().lower())), None)
+
+
+def _recompute_totals(rows, hdr_row, processes, fn, col):
+    """Recompute each process total from the part list on the left.
+
+    Per part, tonnes = max(Total pcs, CBAM pcs) x weight(g)/1e6:
+    a part with only CBAM (service part) pcs is 100 % CBAM; otherwise CBAM share = CBAM pcs / Total pcs.
+    """
     hdr = rows[hdr_row]
-    try:
-        k = next(i for i, v in enumerate(hdr) if isinstance(v, str) and v.strip().lower() == "production process")
-        r_ = next(i for i, v in enumerate(hdr) if isinstance(v, str) and v.strip().lower() == "total weight(ton)")
-        s_ = next(i for i, v in enumerate(hdr) if isinstance(v, str) and v.strip().lower() == "cbam (ton)")
-    except StopIteration:
-        col.warning(fn, "ตารางซ้าย", "หาคอลัมน์ Production Process / Total Weight(ton) / CBAM (ton) ของตารางซ้ายไม่เจอ จึงข้ามการตรวจซ้ำ")
+    k = _find_col(hdr, lambda t: t == "production process")
+    w = _find_col(hdr, lambda t: t.startswith("weight"))
+    o = _find_col(hdr, lambda t: t.startswith("total(pcs") or t.startswith("total (pcs"))
+    c = _find_col(hdr, lambda t: t.startswith("cbam(") and "pcs" in t)
+    if None in (k, w, o, c):
+        col.critical(fn, "ตารางซ้าย", "หาคอลัมน์ Production Process / Weight (g)/pcs / Total(Pcs.) / "
+                     "CBAM(Service Part TMT)(Pcs.) ไม่เจอ จึงคำนวณน้ำหนักรวมไม่ได้")
         return
-    sums = {}
-    for r in rows[hdr_row + 1:]:
+    tot, cb, only = {}, {}, {}
+    for ri in range(hdr_row + 1, len(rows)):
+        r = rows[ri]
         name = r[k] if k < len(r) else None
-        if isinstance(name, str) and name.strip():
-            t, c = sums.get(name.strip(), (0.0, 0.0))
-            rv = r[r_] if _num(r[r_]) else 0.0
-            sv = r[s_] if _num(r[s_]) else 0.0
-            sums[name.strip()] = (t + rv, c + sv)
+        if not (isinstance(name, str) and name.strip()):
+            continue
+        name = name.strip()
+        pcs_t = r[o] if _num(r[o]) else 0
+        pcs_c = r[c] if _num(r[c]) else 0
+        if pcs_t < 0 or pcs_c < 0:
+            col.critical(fn, name, f"จำนวนชิ้นติดลบที่แถว {ri + 1}")
+        if not (pcs_t or pcs_c):
+            continue
+        if not _num(r[w]):
+            col.critical(fn, name, f"น้ำหนักต่อชิ้นที่แถว {ri + 1} ไม่ใช่ตัวเลข ({r[w]!r})")
+            continue
+        tot[name] = tot.get(name, 0.0) + max(pcs_t, pcs_c) * r[w] / 1e6
+        cb[name] = cb.get(name, 0.0) + pcs_c * r[w] / 1e6
+        if pcs_c > pcs_t:
+            only[name] = only.get(name, 0) + 1
     for p in processes:
+        n = p.process.strip()
+        p.total_master = p.total
         if p.total is None or p.cbam is None:
             continue
-        t, c = sums.get(p.process.strip(), (0.0, 0.0))
-        if abs(t - p.total) > 1e-9 * max(1, abs(t)) or abs(c - p.cbam) > 1e-9 * max(1, abs(c)):
-            col.warning(fn, p.process.strip(),
-                        f"ผลรวมจากตารางซ้าย (Total {t}, CBAM {c}) ไม่ตรงกับตารางขวา (Total {p.total}, CBAM {p.cbam})")
+        new_t, new_c = tot.get(n, 0.0), cb.get(n, 0.0)
+        if abs(new_c - p.cbam) > 1e-9 * max(1, abs(new_c)):
+            col.warning(fn, n, f"CBAM จากตารางซ้าย ({new_c}) ไม่ตรงกับคอลัมน์ {p.cols['cbam']} ({p.cbam}); ใช้ค่าคอลัมน์ {p.cols['cbam']}")
+        if abs(new_t - p.total) > 1e-12:
+            col.warning(fn, n, f"น้ำหนักรวมคิดจากจำนวนที่มากกว่าระหว่าง Total(Pcs.) กับ CBAM(Pcs.) = {new_t:.9g} ตัน "
+                               f"(คอลัมน์ {p.cols['total']} ของไฟล์หลัก = {p.total:.9g}, ต่าง {new_t - p.total:+.9g}; "
+                               f"ชิ้นส่วนที่ CBAM มากกว่า Total {only.get(n, 0)} รายการ)")
+            p.total = new_t
+            p.total_from_parts = True

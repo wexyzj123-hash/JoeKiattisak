@@ -46,8 +46,17 @@ def test_generates_and_verifies(tmp_path):
             if p is None:
                 continue
             if ch.field == "Total production (t)":
-                assert ch.new == max(p.total, p.cbam)
+                assert ch.new == p.total
             if ch.field == "Specific electricity consumption (MWh/t)":
                 assert abs(ch.new - p.see_indirect / p.supplier_ef) < 1e-15
             if ch.field == "SEE (direct) tCO2e/t":
                 assert ch.new == p.see_direct
+
+
+def test_totals_follow_part_rule():
+    master, tpls = _files()
+    r = engine.plan(master, "CBAM data AIA1 - 2026Q2.xlsx", tpls)
+    by = {p.process.strip(): p for p in r.master.processes}
+    assert abs(by["RING, SNAP1"].total - 5.504399) < 1e-6
+    assert abs(by["WASHER"].total - by["WASHER"].cbam) < 1e-15
+    assert by["BOLT1"].total == by["BOLT1"].total_master
