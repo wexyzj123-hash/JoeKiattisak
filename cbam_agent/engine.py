@@ -106,39 +106,45 @@ def plan(master_path, master_name, templates):
             if p is None or None in (p.total, p.cbam, p.see_direct, p.see_indirect, p.supplier_ef):
                 continue
             item = pb.name
-            non = p.total - p.cbam
+            total = p.total
+            total_src = p.ref("total")
 
             # ---- value checks ----
             if p.total < 0 or p.cbam < 0:
                 col.critical(fn, item, f"ค่าติดลบในไฟล์หลัก: Total {p.total}, CBAM {p.cbam} (แถว {p.row})")
-            if non < -1e-12:
-                col.critical(fn, item, f"CBAM ({p.cbam}) มากกว่า Total ({p.total}) ทำให้ Non-CBAM ติดลบ ({non}) — "
-                             f"ตรวจตารางซ้ายของไฟล์หลักว่ากระบวนการ {item} ใส่น้ำหนัก/จำนวนครบหรือไม่ (แถว {p.row})")
-            if p.total == 0:
+            elif p.cbam > p.total:
+                # Service parts shipped as CBAM without production planning (e.g. Total pcs 0, CBAM pcs 7).
+                # Production can't be below what went to market, so Total = CBAM and Non-CBAM = 0.
+                total = p.cbam
+                total_src = f"{p.ref('cbam')} (เพราะ CBAM > Total {p.ref('total')} = {p.total})"
+                col.warning(fn, item, f"CBAM ({p.cbam}) มากกว่า Total ({p.total}) ในไฟล์หลัก แถว {p.row} — "
+                                      f"ใช้ Total = CBAM = {p.cbam} และ Non-CBAM = 0 เพื่อไม่ให้ติดลบ")
+            elif p.total == 0:
                 col.warning(fn, item, f"น้ำหนักผลิตรวมเป็น 0 (แถว {p.row})")
-            if p.non_cbam is not None and abs(p.non_cbam - non) > 1e-9 * max(1, abs(non)):
+            non = total - p.cbam
+            if total == p.total and p.non_cbam is not None and abs(p.non_cbam - non) > 1e-9 * max(1, abs(non)):
                 col.warning(fn, item, f"Non-CBAM ในไฟล์หลัก ({p.non_cbam}) ≠ Total − CBAM ({non}); ใช้ Total − CBAM")
             if p.supplier_ef <= 0:
                 col.critical(fn, item, f"ค่าไฟฟ้า supplier (คอลัมน์ {p.cols['supplier_ef']}) ต้องมากกว่า 0 เพื่อคำนวณ MWh/t")
                 continue
             old_total = pb.old.get("total")
-            if isinstance(old_total, (int, float)) and old_total > 0 and _rel_diff(old_total, p.total) > BIG_CHANGE:
-                col.warning(fn, item, f"น้ำหนักผลิตรวมเปลี่ยนจาก {old_total:.6g} เป็น {p.total:.6g} ตัน "
-                                      f"({(p.total - old_total) / old_total:+.0%}) เทียบกับไฟล์ไตรมาสก่อน")
+            if isinstance(old_total, (int, float)) and old_total > 0 and _rel_diff(old_total, total) > BIG_CHANGE:
+                col.warning(fn, item, f"น้ำหนักผลิตรวมเปลี่ยนจาก {old_total:.6g} เป็น {total:.6g} ตัน "
+                                      f"({(total - old_total) / old_total:+.0%}) เทียบกับไฟล์ไตรมาสก่อน")
             if (pb.old.get("elec") or 0) == 0:
                 col.warning(fn, item, "ช่อง Electricity consumption (MWh) ยังเป็น 0 — คงไว้ตามที่ตกลง")
 
             # ---- D_Processes ----
-            edit(T.PROC, pb.rows["total"], p.total, item, "Total production (t)", pb.old["total"], p.ref("total"))
+            edit(T.PROC, pb.rows["total"], total, item, "Total production (t)", pb.old["total"], total_src)
             edit(T.PROC, pb.rows["to_market"], p.cbam, item, "Produced for the market / CBAM (t)", pb.old["to_market"], p.ref("cbam"))
             edit(T.PROC, pb.rows["non_cbam"], non, item, "Consumed for non-CBAM goods (t)", pb.old["non_cbam"],
-                 f"{p.ref('total')} − {p.ref('cbam')}", formula=f"L{pb.rows['total']}-L{pb.rows['to_market']}")
+                 f"Total − {p.ref('cbam')}", formula=f"L{pb.rows['total']}-L{pb.rows['to_market']}")
             edit(T.PROC, pb.rows["elec_ef"], master.plant_ef, item, "Emission factor of electricity (tCO2/MWh)",
                  pb.old["elec_ef"], master.plant_ef_ref)
 
             # ---- E_PurchPrec ----
             pi = cb.name
-            edit(T.PREC, cb.rows["total"], p.total, pi, "Total purchase (t)", cb.old["total"], p.ref("total"))
+            edit(T.PREC, cb.rows["total"], total, pi, "Total purchase (t)", cb.old["total"], total_src)
             if item not in cb.use_rows:
                 col.critical(fn, pi, f"ไม่พบแถวการใช้ precursor สำหรับกระบวนการ {item} ในชีต {T.PREC}")
             for use_name, r in cb.use_rows.items():
@@ -147,7 +153,7 @@ def plan(master_path, master_name, templates):
                      p.ref("cbam") if own else "0 (ไม่ใช่กระบวนการของ precursor นี้)")
             if item in cb.use_rows:
                 edit(T.PREC, cb.rows["other"], non, pi, "Consumed for other purposes (t)", cb.old["other"],
-                     f"{p.ref('total')} − {p.ref('cbam')}", formula=f"L{cb.rows['total']}-L{cb.use_rows[item]}")
+                     f"Total − {p.ref('cbam')}", formula=f"L{cb.rows['total']}-L{cb.use_rows[item]}")
             edit(T.PREC, cb.rows["see_direct"], p.see_direct, pi, "SEE (direct) tCO2e/t", cb.old["see_direct"], p.ref("see_direct"))
             ef_row = cb.rows["supplier_ef"]
             edit(T.PREC, cb.rows["spec_elec"], p.see_indirect / p.supplier_ef, pi, "Specific electricity consumption (MWh/t)",
