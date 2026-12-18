@@ -100,6 +100,7 @@ def plan(master_path, master_name, templates):
              f"ชื่อไฟล์หลัก ({master.period_label}) → {end.isoformat()}")
 
         pairs = _pair_precursors(tpl, by_name, col)
+        zero_elec = []
 
         for pb, cb in pairs:
             p = by_name.get(pb.name)
@@ -132,7 +133,7 @@ def plan(master_path, master_name, templates):
                 col.warning(fn, item, f"น้ำหนักผลิตรวมเปลี่ยนจาก {old_total:.6g} เป็น {total:.6g} ตัน "
                                       f"({(total - old_total) / old_total:+.0%}) เทียบกับไฟล์ไตรมาสก่อน")
             if (pb.old.get("elec") or 0) == 0:
-                col.warning(fn, item, "ช่อง Electricity consumption (MWh) ยังเป็น 0 — คงไว้ตามที่ตกลง")
+                zero_elec.append(item)
 
             # ---- D_Processes ----
             edit(T.PROC, pb.rows["total"], total, item, "Total production (t)", pb.old["total"], total_src)
@@ -161,6 +162,10 @@ def plan(master_path, master_name, templates):
                  formula=f"{p.see_indirect!r}/L{ef_row}")
             edit(T.PREC, ef_row, p.supplier_ef, pi, "Electricity EF supplier (tCO2e/MWh)", cb.old["supplier_ef"], p.ref("supplier_ef"))
 
+        if zero_elec:
+            col.warning(fn, "Electricity consumption",
+                        f"ช่อง Electricity consumption (MWh) ยังเป็น 0 ใน {len(zero_elec)} กระบวนการ "
+                        f"({', '.join(zero_elec)}) — คงไว้ตามที่ตกลง")
         _check_cell_kinds(fp, col)
 
     for p in master.processes:
