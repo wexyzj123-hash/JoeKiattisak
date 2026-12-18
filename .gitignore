@@ -8,3 +8,6 @@ __pycache__/
 *.pyc
 .streamlit/secrets.toml
 server.env
+python/
+logs/
+work/

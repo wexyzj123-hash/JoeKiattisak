@@ -111,6 +111,7 @@ with st.sidebar:
     else:
         api_key = st.text_input(f"API key ของ {provider}", value=cfg.get(key_name, ""), type="password",
                                 key=f"key_{provider}")
+        st.caption("ยังไม่มี key? ดูหัวข้อ \"API key เอามาจากไหน\" ใน README")
     model = st.text_input("ชื่อโมเดล", value=cfg.get(f"{provider}_model", default_model), key=f"model_{provider}")
     if SERVER:
         st.caption("โหมดเซิร์ฟเวอร์: key ที่พิมพ์ใช้เฉพาะรอบการใช้งานนี้ ไม่ถูกบันทึก")

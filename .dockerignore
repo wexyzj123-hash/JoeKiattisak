@@ -5,3 +5,6 @@ __pycache__
 config.local.json
 server.env
 tests
+python
+logs
+work
