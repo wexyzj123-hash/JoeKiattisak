@@ -1,0 +1,53 @@
+"""End-to-end test on the company's real files. They are never committed:
+set CBAM_TEST_DIR to a folder holding the master file and the 3 templates to run it."""
+import glob
+import os
+
+import pytest
+
+from cbam_agent import engine
+from cbam_agent.xlsx_writer import write_workbook
+
+D = os.environ.get("CBAM_TEST_DIR")
+pytestmark = pytest.mark.skipif(not D, reason="CBAM_TEST_DIR not set")
+
+
+def _files():
+    master = glob.glob(os.path.join(D, "*CBAM*data*.xlsx"))[0]
+    tpls = sorted(glob.glob(os.path.join(D, "*AIA1_CN_*.xlsx")))
+    return master, [(p, os.path.basename(p)) for p in tpls]
+
+
+def test_blocks_on_negative_non_cbam():
+    master, tpls = _files()
+    r = engine.plan(master, "CBAM data AIA1 - 2026Q2.xlsx", tpls)
+    assert not r.ok
+    assert any(i.item == "WASHER" and i.level == "critical" for i in r.collector.issues)
+
+
+def test_generates_and_verifies(tmp_path):
+    master, tpls = _files()
+    fixed = tmp_path / "master.xlsx"
+    sheet = next(n for n in __import__("openpyxl").load_workbook(master, read_only=True).sheetnames if n.startswith("CBAM"))
+    write_workbook(master, fixed, [(sheet, "Z20", 0.0015, None)])
+    r = engine.plan(str(fixed), "CBAM data AIA1 - 2026Q2.xlsx", tpls)
+    assert r.ok, [i for i in r.collector.issues if i.level == "critical"]
+    engine.generate(r, tmp_path / "out")
+    assert r.ok
+    assert sorted(r.outputs) == [
+        "01.AIA1_CN_73181595&73182200_Update_2026Q2.xlsx",
+        "02.AIA1_CN_73182400&73182900_Update_2026Q2.xlsx",
+        "03.AIA1_CN_73269098_Update_2026Q2.xlsx",
+    ]
+    rows = {p.row: p for p in r.master.processes}
+    for fp in r.plans:
+        for ch in fp.changes:
+            p = rows.get(int("".join(filter(str.isdigit, ch.source.split()[0]))) if ch.source[:1].isalpha() and ch.source.split()[0][-1].isdigit() else -1)
+            if p is None:
+                continue
+            if ch.field == "Total production (t)":
+                assert ch.new == p.total
+            if ch.field == "Specific electricity consumption (MWh/t)":
+                assert abs(ch.new - p.see_indirect / p.supplier_ef) < 1e-15
+            if ch.field == "SEE (direct) tCO2e/t":
+                assert ch.new == p.see_direct
