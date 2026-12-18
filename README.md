@@ -46,7 +46,7 @@
 
 **Gemini (Google)**
 1. เข้า https://aistudio.google.com/apikey แล้วล็อกอินบัญชี Google
-2. กด **Create API key** → เลือก/สร้าง Google Cloud project → คัดลอก key (ขึ้นต้นด้วย `AIza`)
+2. กด **Create API key** → เลือก/สร้าง Google Cloud project → กด **Copy key** (key แบบเก่าขึ้นต้นด้วย `AIza` แบบใหม่ขึ้นต้นด้วย `AQ.` ใช้ได้ทั้งคู่)
 3. ข้อควรระวัง: Gemini แบบฟรี (ไม่ผูกบัตร) Google อาจนำข้อมูลที่ส่งไปใช้ปรับปรุงบริการ — ถ้าใช้กับข้อมูลบริษัทควรเปิด billing ใน project ก่อน
 
 เก็บ key เป็นความลับ ถ้าหลุดให้ลบ key เดิมในหน้าเว็บผู้ให้บริการแล้วสร้างใหม่

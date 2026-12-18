@@ -87,9 +87,9 @@ function Ask-Settings($h) {
         if (-not $k.StartsWith('sk-ant-')) { Write-Host 'Note: Claude keys normally start with sk-ant-' -ForegroundColor Yellow }
         $h['ANTHROPIC_API_KEY'] = $k
     }
-    $k = Read-Secret 'Gemini API key (starts with AIza)'
+    $k = Read-Secret 'Gemini API key (starts with AIza or AQ.)'
     if ($k) {
-        if (-not $k.StartsWith('AIza')) { Write-Host 'Note: Gemini keys normally start with AIza' -ForegroundColor Yellow }
+        if (-not ($k.StartsWith('AIza') -or $k.StartsWith('AQ.'))) { Write-Host 'Note: Gemini keys normally start with AIza or AQ.' -ForegroundColor Yellow }
         $h['GEMINI_API_KEY'] = $k
     }
     $port = if ($h['PORT']) { $h['PORT'] } else { '8501' }
